@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  node:
+    build: ./backend
+    container_name: my-node
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    container_name: my-mysql
+    environment:
+    
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: toriaezu_db     # ←自動作成したいDB名があれば
+      MYSQL_USER: toriaezu           # ←ユーザー追加したい場合
+      MYSQL_PASSWORD: toriaezu 
+    ports:
+      - "13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./create_toriaezu_db.sql:/docker-entrypoint-initdb.d/init.sql
+volumes:
+  mysql-data:
+
+

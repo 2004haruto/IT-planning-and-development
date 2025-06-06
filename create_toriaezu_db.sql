@@ -1,0 +1,113 @@
+-- 使用するデータベースを選択
+USE toriaezu_db;
+
+-- 外部キー制約を一時的に無効化（依存関係無視で削除可能に）
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- テーブルを削除（依存の深い順）
+DROP TABLE IF EXISTS post_image;
+DROP TABLE IF EXISTS post;
+DROP TABLE IF EXISTS history;
+DROP TABLE IF EXISTS spot;
+DROP TABLE IF EXISTS creations;
+DROP TABLE IF EXISTS login_sessions;
+DROP TABLE IF EXISTS user;
+
+-- 外部キー制約を再度有効化
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ↓ ここからテーブルの作成（そのまま貼り付けてOK）
+
+-- ユーザー情報
+CREATE TABLE user (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    nickname VARCHAR(50) NOT NULL,
+    icon TEXT,
+    genre VARCHAR(50),
+    stamp INT NOT NULL DEFAULT 0,
+    email VARCHAR(255) NOT NULL UNIQUE
+);
+
+-- ログイン情報
+CREATE TABLE login_sessions (
+    session_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    login_time DATETIME NOT NULL,
+    expire_time DATETIME NOT NULL,
+    CONSTRAINT fk_login_sessions_user
+        FOREIGN KEY (user_id)
+        REFERENCES user(user_id)
+        ON DELETE CASCADE
+);
+
+-- 作品
+CREATE TABLE creations (
+    creations_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(50) NOT NULL,
+    genre VARCHAR(50) NOT NULL,
+    year DATE NOT NULL
+);
+
+-- スポット
+CREATE TABLE spot (
+    spot_id INT AUTO_INCREMENT PRIMARY KEY,
+    creations_id INT NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    domicile VARCHAR(50) NOT NULL,
+    latitude DECIMAL(10, 7) NOT NULL,
+    longitude DECIMAL(10, 7) NOT NULL,
+    scene VARCHAR(100) NOT NULL,
+    CONSTRAINT fk_spot_creations
+        FOREIGN KEY (creations_id)
+        REFERENCES creations(creations_id)
+        ON DELETE CASCADE
+);
+
+-- 巡礼履歴
+CREATE TABLE history (
+    history_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    creations_id INT NOT NULL,
+    spot_id INT NOT NULL,
+    CONSTRAINT fk_history_user
+        FOREIGN KEY (user_id)
+        REFERENCES user(user_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_history_creations
+        FOREIGN KEY (creations_id)
+        REFERENCES creations(creations_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_history_spot
+        FOREIGN KEY (spot_id)
+        REFERENCES spot(spot_id)
+        ON DELETE CASCADE
+);
+
+-- 投稿データ
+CREATE TABLE post (
+    content_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    spot_id INT NOT NULL,
+    content VARCHAR(200) NOT NULL,
+    score INT NOT NULL,
+    CONSTRAINT fk_post_user
+        FOREIGN KEY (user_id)
+        REFERENCES user(user_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_post_spot
+        FOREIGN KEY (spot_id)
+        REFERENCES spot(spot_id)
+        ON DELETE CASCADE
+);
+
+
+CREATE TABLE post_image (
+    image_id INT AUTO_INCREMENT PRIMARY KEY,
+    content_id INT NOT NULL,
+    image_url VARCHAR(255) NOT NULL,
+    uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_post_image_post
+        FOREIGN KEY (content_id)
+        REFERENCES post(content_id)
+        ON DELETE CASCADE
+);
