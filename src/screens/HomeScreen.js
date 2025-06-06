@@ -2,7 +2,7 @@
 import React from "react";
 import { View, Text, TextInput, ScrollView, Image, TouchableOpacity, StyleSheet } from "react-native";
 
-export default function SceneWalkApp() {
+export default function SceneWalkApp({ navigation }) {
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
@@ -12,9 +12,13 @@ export default function SceneWalkApp() {
       </View>
 
       {/* Search Section */}
-      <View style={styles.inputSection}>
+    <View style={styles.inputSection}>
         <Text style={styles.label}>場所を検索</Text>
-        <TextInput style={styles.input} placeholder="映画やアニメのタイトルを入力" />
+        <TouchableOpacity onPress={() => navigation.navigate('LocationList')}>
+          <View style={styles.input}>
+            <Text style={{ color: '#888' }}>映画やアニメのタイトルを入力</Text>
+          </View>
+        </TouchableOpacity>
         <Text style={styles.subText}>お気に入りの作品を見つけよう！</Text>
       </View>
 
