@@ -25,8 +25,10 @@ CREATE TABLE user (
     icon TEXT,
     genre VARCHAR(50),
     stamp INT NOT NULL DEFAULT 0,
-    email VARCHAR(255) NOT NULL UNIQUE
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
 );
+
 
 -- ログイン情報
 CREATE TABLE login_sessions (
