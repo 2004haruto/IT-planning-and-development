@@ -97,4 +97,38 @@ app.get('/users', (req, res) => {
   });
 });
 
-app.get(`/login`)
+app.post('/login', (req, res) => {
+  const { email, password } = req.body;
+
+  // バリデーション
+  if (!email || !password) {
+    return res.status(400).json({ error: 'emailとpasswordは必須です' });
+  }
+
+  // DBクエリでユーザーを検索
+  const sql = 'SELECT * FROM user WHERE email = ? AND password = ?';
+  pool.query(sql, [email, password], (err, results) => {
+    if (err) {
+      console.error('ログイン処理中にエラー:', err);
+      return res.status(500).json({ error: 'サーバーエラー' });
+    }
+
+    if (results.length === 0) {
+      return res.status(401).json({ error: 'メールアドレスまたはパスワードが正しくありません' });
+    }
+
+    // ログイン成功 → ユーザー情報を返す
+    const user = results[0];
+    res.json({
+      message: 'ログイン成功',
+      user: {
+        user_id: user.user_id,
+        nickname: user.nickname,
+        email: user.email,
+        icon: user.icon,
+        genre: user.genre,
+        stamp: user.stamp
+      }
+    });
+  });
+});
