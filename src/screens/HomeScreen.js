@@ -33,6 +33,7 @@ export default function SceneWalkApp({ navigation }) {
 
       {/* AI Recommendations */}
       <Text style={styles.sectionTitle}>AIによるおすすめスポット</Text>
+      <TouchableOpacity onPress={() => navigation.navigate('SpotInformation')}>
       <ScrollView horizontal style={styles.cardRow}>
         {recommendCards.map((card, i) => (
           <View key={i} style={styles.card}>
@@ -45,9 +46,11 @@ export default function SceneWalkApp({ navigation }) {
           </View>
         ))}
       </ScrollView>
+      </TouchableOpacity>
 
       {/* Special Spots */}
       <Text style={styles.sectionTitle}>特集スポット</Text>
+      <TouchableOpacity onPress={() => navigation.navigate('SpotInformation')}>
       {specialCards.map((card, i) => (
         <View key={i} style={styles.card}>
           <View style={styles.imageContainer}>
@@ -58,9 +61,11 @@ export default function SceneWalkApp({ navigation }) {
           <Text style={styles.cardSubtitle}>{card.description}</Text>
         </View>
       ))}
-
+      </TouchableOpacity>
+      
       {/* Recent Visits */}
       <Text style={styles.sectionTitle}>最近の訪問スポット</Text>
+      <TouchableOpacity onPress={() => navigation.navigate('SpotInformation')}>
       {recentSpots.map((spot, i) => (
         <View key={i} style={styles.recentItem}>
           <Text style={styles.icon}>{spot.icon}</Text>
@@ -71,14 +76,24 @@ export default function SceneWalkApp({ navigation }) {
           <Text style={styles.visitors}>訪問者: {spot.visitors}</Text>
         </View>
       ))}
+      </TouchableOpacity>
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
         {navTabs.map((tab, i) => (
-          <View key={i} style={styles.tab}>
+          <TouchableOpacity
+            key={i}
+            onPress={() => {
+              if (tab.title === 'マップ') {
+                navigation.navigate('SpotMapScreen');
+              }
+              // 他のタブには別の処理を追加してもOK（例：HomeならSceneWalkAppなど）
+            }}
+            style={styles.tab}
+          >
             <Text style={styles.icon}>{tab.icon}</Text>
             <Text style={styles.tabTitle}>{tab.title}</Text>
-          </View>
+          </TouchableOpacity>
         ))}
       </View>
     </ScrollView>
@@ -103,7 +118,7 @@ const recentSpots = [
 const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
-  { icon: "🔔", title: "通知" },
+  { icon: "🗺️", title: "マップ" },
   { icon: "⚙️", title: "設定" },
 ];
 

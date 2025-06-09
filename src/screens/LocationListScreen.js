@@ -28,12 +28,11 @@ const locations = [
   },
 ];
 
-export default function LocationListScreen() {
+export default function LocationListScreen( { navigation } ) {
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image source={require("../assets/top0.png")} style={styles.topImage} />
         <View style={styles.topContent}>
           <Image source={require("../assets/top0.png")} style={styles.icon} />
           <Text style={styles.title}>ロケ地・聖地一覧</Text>
@@ -72,18 +71,22 @@ export default function LocationListScreen() {
 
       {/* Spot Cards */}
       <View style={styles.section}>
-        {locations.map((loc, idx) => (
-          <View key={idx} style={styles.card}>
-            <View style={styles.imageContainer}>
-              <View style={styles.image}><Text style={styles.imageText}>{loc.image}</Text></View>
-              <View style={styles.tag}><Text style={styles.tagText}>{loc.tag}</Text></View>
+        <TouchableOpacity onPress={() => navigation.navigate('SpotInformation')}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {locations.map((loc, idx) => (
+            <View key={idx} style={[styles.card, { marginRight: 12, width: 200 }]}>
+              <View style={styles.imageContainer}>
+                <View style={styles.image}><Text style={styles.imageText}>{loc.image}</Text></View>
+                <View style={styles.tag}><Text style={styles.tagText}>{loc.tag}</Text></View>
+              </View>
+              <View style={styles.textContent}>
+                <Text style={styles.title6}>{loc.title}</Text>
+                <Text style={styles.subtitle}>{loc.subtitle}</Text>
+              </View>
             </View>
-            <View style={styles.textContent}>
-              <Text style={styles.title6}>{loc.title}</Text>
-              <Text style={styles.subtitle}>{loc.subtitle}</Text>
-            </View>
-          </View>
-        ))}
+          ))}
+        </ScrollView>
+        </TouchableOpacity>
       </View>
 
       {/* Buttons */}

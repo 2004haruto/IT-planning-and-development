@@ -9,9 +9,9 @@ export default function LocationSpotScreen() {
 
         {/* トップバー */}
         <View style={styles.topBar}>
-          <Image source={require("./assets/top0.png")} style={styles.topImage} />
+          <Image source={require("../assets/top0.png")} style={styles.topImage} />
           <View style={styles.topBarContent}>
-            <Image source={require("./assets/ic-left0.png")} style={styles.icLeft} />
+            <Image source={require("../assets/top0.png")} style={styles.icLeft} />
             <Text style={styles.topBarTitle}>ロケ地スポット情報</Text>
           </View>
         </View>
@@ -32,16 +32,16 @@ export default function LocationSpotScreen() {
               <View style={styles.selectionBox} />
               <Text style={styles.articleSubtitle}>ここにスポットの説明が入ります。</Text>
             </View>
-            <Image source={require("./assets/vector-2000.png")} style={styles.vectorIcon} />
+            <Image source={require("../assets/top0.png")} style={styles.vectorIcon} />
           </View>
         </View>
 
         {/* GPS連携 */}
         <View style={styles.mapContainer}>
           <View style={styles.mapInner}>
-            <Image source={require("./assets/image2.png")} style={styles.mapImage} />
+            <Image source={require("../assets/top0.png")} style={styles.mapImage} />
             <Text style={styles.mapTitle}>GPS連携でスポットの位置を表示</Text>
-            <Image source={require("./assets/ic-location0.png")} style={styles.icLocation} />
+            <Image source={require("../assets/top0.png")} style={styles.icLocation} />
           </View>
         </View>
 
@@ -122,7 +122,7 @@ export default function LocationSpotScreen() {
             <Text style={styles.sectionTitleMain}>ユーザーレビュー</Text>
             <TouchableOpacity style={styles.reviewButton}>
               <Text style={styles.reviewButtonText}>レビューを書く</Text>
-              <Image source={require("./assets/icon1.png")} style={styles.reviewIcon} />
+              <Image source={require("../assets/top0.png")} style={styles.reviewIcon} />
             </TouchableOpacity>
           </View>
           <View style={styles.reviewRow}>
@@ -130,7 +130,7 @@ export default function LocationSpotScreen() {
               <View style={styles.reviewUser}>
                 <View style={styles.postAvatar} />
                 <Text style={styles.reviewUserName}>ユーザー1</Text>
-                <Image source={require("./assets/frame-4273188170.png")} style={styles.reviewFrame} />
+                <Image source={require("../assets/top0.png")} style={styles.reviewFrame} />
               </View>
               <Text style={styles.reviewText}>素晴らしい体験でした！</Text>
             </View>
@@ -138,7 +138,7 @@ export default function LocationSpotScreen() {
               <View style={styles.reviewUser}>
                 <View style={styles.postAvatar} />
                 <Text style={styles.reviewUserName}>ユーザー2</Text>
-                <Image source={require("./assets/frame-4273188171.png")} style={styles.reviewFrame} />
+                <Image source={require("../assets/top0.png")} style={styles.reviewFrame} />
               </View>
               <Text style={styles.reviewText}>景色が最高です！</Text>
             </View>
@@ -160,7 +160,7 @@ export default function LocationSpotScreen() {
               <Text style={styles.recommendSubtitle}>リラックスできる場所</Text>
             </View>
             <Text style={styles.recommendDistance}>徒歩5分</Text>
-            <Image source={require("./assets/vector-2001.png")} style={styles.vectorSmall} />
+            <Image source={require("../assets/top0.png")} style={styles.vectorSmall} />
           </View>
           <View style={styles.recommendItem}>
             <View style={styles.recommendIconBox}>
@@ -171,7 +171,7 @@ export default function LocationSpotScreen() {
               <Text style={styles.recommendSubtitle}>地元料理が楽しめる</Text>
             </View>
             <Text style={styles.recommendDistance}>徒歩10分</Text>
-            <Image source={require("./assets/vector-2002.png")} style={styles.vectorSmall} />
+            <Image source={require("../assets/top0.png")} style={styles.vectorSmall} />
           </View>
         </View>
 
@@ -190,7 +190,7 @@ export default function LocationSpotScreen() {
               <View style={styles.selectionBox} />
               <Text style={styles.articleSubtitle}>訪れるとスタンプがもらえます！</Text>
             </View>
-            <Image source={require("./assets/vector-2003.png")} style={styles.vectorIcon} />
+            <Image source={require("../assets/top0.png")} style={styles.vectorIcon} />
           </View>
         </View>
 
