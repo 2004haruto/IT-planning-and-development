@@ -62,18 +62,18 @@ app.get('/', (req, res) => {
 
 // POST /users → ユーザー登録
 app.post('/users', (req, res) => {
-  const { nickname, icon, genre, stamp = 0, email } = req.body;
+  const { nickname, icon, genre, stamp = 0, email, password } = req.body;
 
-  if (!nickname || !email) {
-    return res.status(400).json({ error: 'nicknameとemailは必須です' });
+  if (!nickname || !email || !password) {
+    return res.status(400).json({ error: 'nicknameとemailとpasswordは必須です' });
   }
 
   const sql = `
-    INSERT INTO user (nickname, icon, genre, stamp, email)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO user (nickname, icon, genre, stamp, email, password)
+    VALUES (?, ?, ?, ?, ?, ?)
   `;
 
-  pool.query(sql, [nickname, icon, genre, stamp, email], (err, result) => {
+  pool.query(sql, [nickname, icon, genre, stamp, email, password], (err, result) => {
     if (err) {
       console.error('ユーザー登録エラー:', err);
       return res.status(500).json({ error: '登録に失敗しました' });
