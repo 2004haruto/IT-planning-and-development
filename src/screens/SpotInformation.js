@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 
-export default function LocationSpotScreen() {
+export default function LocationSpotScreen( { navigation } ) {
   return (
     <View style={styles.container}>
       {/* スクロール可能部分 */}
@@ -198,7 +198,7 @@ export default function LocationSpotScreen() {
 
       {/* ボタン群 */}
       <View style={styles.buttonBar}>
-        <TouchableOpacity style={styles.secondaryButton}>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate("RouteSuggestion")}>
           <Text style={styles.secondaryButtonText}>ルート案内</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.secondaryButton}>

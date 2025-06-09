@@ -9,7 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
-export default function SpotMapScreen() {
+export default function SpotMapScreen( { navigation } ) {
   return (
     <View style={styles.container}>
       {/* トップバー */}
