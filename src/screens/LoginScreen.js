@@ -1,14 +1,37 @@
 // screens/LoginScreen.js
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import axios from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleLogin = () => {
-    // ここにログイン処理を追加する
-    navigation.navigate('Home');
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('エラー', 'メールアドレスとパスワードを入力してください');
+      return;
+    }
+
+    try {
+      const response = await axios.post('http://10.108.0.173:3000/login', {
+        email,
+        password,
+      });
+
+      const data = response.data;
+      console.log('ログイン成功:', data);
+
+      // 例: トークンやユーザー情報が返ってくる場合
+      // await AsyncStorage.setItem('token', data.token);
+
+      navigation.navigate('Home');
+    } catch (error) {
+      const message =
+        error.response?.data?.message || 'ログインに失敗しました。メールアドレスとパスワードを確認してください';
+      Alert.alert('ログイン失敗', message);
+    }
   };
 
   return (

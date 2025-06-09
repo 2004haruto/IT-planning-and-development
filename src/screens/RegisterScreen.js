@@ -1,22 +1,79 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function RegisterScreen({ navigation }) {
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [iconUri, setIconUri] = useState(null);   // 画像のURI（ローカル）
+  const [genre, setGenre] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const isValidEmail = (email) => /\S+@\S+\.\S+/.test(email);
+
+  const pickImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      Alert.alert('許可が必要', '画像を選ぶには写真ライブラリのアクセス許可が必要です');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+      base64: true,
+    });
+
+    if (!result.cancelled) {
+      setIconUri(result.uri); // 表示用
+      // 後でアップロード用にresult.base64などを使う
+    }
+  };
+
+  const handleCreateAccount = async () => {
+    if (nickname.length < 3) return Alert.alert('エラー', 'ニックネームは3文字以上で入力してください');
+    if (!isValidEmail(email)) return Alert.alert('エラー', '正しいメールアドレスを入力してください');
+    if (password.length < 8) return Alert.alert('エラー', 'パスワードは8文字以上で設定してください');
+
+    setLoading(true);
+
+    try {
+      const response = await fetch('http://10.108.0.173:3000/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname,
+          email,
+          password,
+          icon: iconUri || null, // 現段階では画像URIを送信
+          genre: genre || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        Alert.alert('成功', 'アカウント作成に成功しました', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('登録失敗', data.error || '登録に失敗しました');
+      }
+    } catch (error) {
+      Alert.alert('エラー', '通信に失敗しました');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>アカウント作成</Text>
 
       <Text style={styles.label}>ニックネーム</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="ニックネームを入力"
-        value={nickname}
-        onChangeText={setNickname}
-      />
+      <TextInput style={styles.input} placeholder="ニックネームを入力" value={nickname} onChangeText={setNickname} />
       <Text style={styles.note}>3文字以上で入力してください</Text>
 
       <Text style={styles.label}>メールアドレス</Text>
@@ -25,6 +82,8 @@ export default function RegisterScreen({ navigation }) {
         placeholder="メールアドレスを入力"
         value={email}
         onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
       />
       <Text style={styles.note}>正しい形式で入力してください</Text>
 
@@ -38,12 +97,21 @@ export default function RegisterScreen({ navigation }) {
       />
       <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
+      <Text style={styles.label}>アイコン画像（任意）</Text>
+      {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : null}
+      <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
+        <Text style={{ color: '#000' }}>画像を選択</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.label}>興味ジャンル（任意）</Text>
+      <TextInput style={styles.input} placeholder="興味のジャンルを入力" value={genre} onChangeText={setGenre} />
+
       <View style={styles.row}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelButton}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelButton} disabled={loading}>
           <Text style={styles.cancelText}>キャンセル</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.createButton}>
-          <Text style={styles.createText}>アカウント作成</Text>
+        <TouchableOpacity onPress={handleCreateAccount} style={styles.createButton} disabled={loading}>
+          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.createText}>アカウント作成</Text>}
         </TouchableOpacity>
       </View>
     </View>
@@ -56,9 +124,11 @@ const styles = StyleSheet.create({
   label: { fontWeight: 'bold', marginTop: 10 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginTop: 5 },
   note: { fontSize: 12, color: '#666', marginBottom: 10 },
+  icon: { width: 100, height: 100, borderRadius: 50, marginTop: 10 },
+  imageButton: { borderWidth: 1, borderColor: '#ccc', padding: 10, borderRadius: 5, marginTop: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
-  cancelButton: { borderWidth: 1, borderColor: '#000', padding: 10, borderRadius: 5 },
+  cancelButton: { borderWidth: 1, borderColor: '#000', padding: 10, borderRadius: 5, flex: 1, marginRight: 10 },
   cancelText: { textAlign: 'center' },
-  createButton: { backgroundColor: '#000', padding: 10, borderRadius: 5 },
-  createText: { color: '#fff', textAlign: 'center' }
+  createButton: { backgroundColor: '#000', padding: 10, borderRadius: 5, flex: 1 },
+  createText: { color: '#fff', textAlign: 'center' },
 });
