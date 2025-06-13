@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { API_BASE_URL } from "@env";
 
 export default function RegisterScreen({ navigation }) {
   const [nickname, setNickname] = useState('');
@@ -39,7 +40,7 @@ export default function RegisterScreen({ navigation }) {
     setLoading(true);
 
     try {
-      const response = await fetch('http://10.108.0.173:3000/users', {
+      const response = await fetch(`${API_BASE_URL}/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
