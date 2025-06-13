@@ -35,7 +35,7 @@ export default function RouteSuggestion( { navigation } ) {
 
       {/* 検索ボタン */}
       <View style={styles.button}>
-        <TouchableOpacity style={styles.primary}>
+        <TouchableOpacity onPress={() => navigation.navigate('RouteGuideScreen')} style={styles.primary}>
           <Text style={styles.title3}>検索</Text>
         </TouchableOpacity>
       </View>

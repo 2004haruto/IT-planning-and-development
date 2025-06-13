@@ -1,20 +1,30 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Image } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  Image,
+} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
 export default function RegisterScreen({ navigation }) {
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [iconUri, setIconUri] = useState(null);   // 画像のURI（ローカル）
+  const [iconUri, setIconUri] = useState(null);
+  const [iconBase64, setIconBase64] = useState(null);
   const [genre, setGenre] = useState('');
   const [loading, setLoading] = useState(false);
 
   const isValidEmail = (email) => /\S+@\S+\.\S+/.test(email);
 
   const pickImage = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permissionResult.granted === false) {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
       Alert.alert('許可が必要', '画像を選ぶには写真ライブラリのアクセス許可が必要です');
       return;
     }
@@ -25,9 +35,14 @@ export default function RegisterScreen({ navigation }) {
       base64: true,
     });
 
+    console.log('ImagePicker result:', result);
+
     if (!result.cancelled) {
-      setIconUri(result.uri); // 表示用
-      // 後でアップロード用にresult.base64などを使う
+      setIconUri(result.uri);
+      setIconBase64(result.base64);
+      console.log('画像選択成功:', result.uri);
+    } else {
+      console.log('画像が選択されませんでした');
     }
   };
 
@@ -46,8 +61,8 @@ export default function RegisterScreen({ navigation }) {
           nickname,
           email,
           password,
-          icon: iconUri || null, // 現段階では画像URIを送信
-          genre: genre || null,
+          genre,
+          iconBase64: iconBase64 || null,
         }),
       });
 
@@ -73,38 +88,25 @@ export default function RegisterScreen({ navigation }) {
       <Text style={styles.title}>アカウント作成</Text>
 
       <Text style={styles.label}>ニックネーム</Text>
-      <TextInput style={styles.input} placeholder="ニックネームを入力" value={nickname} onChangeText={setNickname} />
+      <TextInput style={styles.input} value={nickname} onChangeText={setNickname} placeholder="ニックネームを入力" />
       <Text style={styles.note}>3文字以上で入力してください</Text>
 
       <Text style={styles.label}>メールアドレス</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="メールアドレスを入力"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
+      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="メールアドレスを入力" keyboardType="email-address" autoCapitalize="none" />
       <Text style={styles.note}>正しい形式で入力してください</Text>
 
       <Text style={styles.label}>パスワード</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="パスワードを入力"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="パスワードを入力" secureTextEntry />
       <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
       <Text style={styles.label}>アイコン画像（任意）</Text>
-      {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : null}
+      {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : <Text style={styles.note}>未選択</Text>}
       <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
         <Text style={{ color: '#000' }}>画像を選択</Text>
       </TouchableOpacity>
 
       <Text style={styles.label}>興味ジャンル（任意）</Text>
-      <TextInput style={styles.input} placeholder="興味のジャンルを入力" value={genre} onChangeText={setGenre} />
+      <TextInput style={styles.input} value={genre} onChangeText={setGenre} placeholder="興味のジャンルを入力" />
 
       <View style={styles.row}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelButton} disabled={loading}>
