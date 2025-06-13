@@ -1,11 +1,15 @@
+require('dotenv').config(); // ← 環境変数を最初に読み込む
+
 const express = require('express');
 const mysql = require('mysql2');
-const bodyParser = require('body-parser'); // ← 追加！
+const bodyParser = require('body-parser');
+const moviesRoute = require('./routes/movies'); // TMDb検索ルート
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-app.use(bodyParser.json()); // ← JSONボディを扱えるようにする
+app.use(bodyParser.json());
+app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
 
 const pool = mysql.createPool({
   host: 'my-mysql',
@@ -37,6 +41,7 @@ const waitForDB = (retries = 10, delay = 2000) => {
   });
 };
 
+// サーバー起動
 waitForDB()
   .then(() => {
     app.listen(PORT, () => {
@@ -48,7 +53,7 @@ waitForDB()
     process.exit(1);
   });
 
-// ルートエンドポイント
+// 簡易チェック用ルート
 app.get('/', (req, res) => {
   pool.query('SELECT NOW() AS time', (err, result) => {
     if (err) {
@@ -59,8 +64,7 @@ app.get('/', (req, res) => {
   });
 });
 
-
-// POST /users → ユーザー登録
+// ユーザー登録
 app.post('/users', (req, res) => {
   const { nickname, icon, genre, stamp = 0, email, password } = req.body;
 
@@ -86,7 +90,7 @@ app.post('/users', (req, res) => {
   });
 });
 
-// ユーザー一覧取得API
+// ユーザー一覧取得
 app.get('/users', (req, res) => {
   pool.query('SELECT * FROM user', (err, results) => {
     if (err) {
@@ -97,15 +101,14 @@ app.get('/users', (req, res) => {
   });
 });
 
+// ログイン処理
 app.post('/login', (req, res) => {
   const { email, password } = req.body;
 
-  // バリデーション
   if (!email || !password) {
     return res.status(400).json({ error: 'emailとpasswordは必須です' });
   }
 
-  // DBクエリでユーザーを検索
   const sql = 'SELECT * FROM user WHERE email = ? AND password = ?';
   pool.query(sql, [email, password], (err, results) => {
     if (err) {
@@ -117,7 +120,6 @@ app.post('/login', (req, res) => {
       return res.status(401).json({ error: 'メールアドレスまたはパスワードが正しくありません' });
     }
 
-    // ログイン成功 → ユーザー情報を返す
     const user = results[0];
     res.json({
       message: 'ログイン成功',
