@@ -1,34 +1,30 @@
-import React from "react";
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
-
-const locations = [
-  {
-    image: "映画の撮影地画像 1",
-    tag: "ジブリ系",
-    title: "スタジオジブリ美術館",
-    subtitle: "東京",
-  },
-  {
-    image: "映画の撮影地画像 2",
-    tag: "君の名は",
-    title: "伏見稲荷大社",
-    subtitle: "京都",
-  },
-  {
-    image: "映画の撮影地画像 3",
-    tag: "あの花",
-    title: "ハワイアン・ビーチ",
-    subtitle: "沖縄",
-  },
-  {
-    image: "映画の撮影地画像 4",
-    tag: "進撃の巨人",
-    title: "新宿御苑",
-    subtitle: "東京",
-  },
-];
+import React, { useState } from "react";
+import {
+  View, Text, Image, ScrollView, TouchableOpacity,
+  StyleSheet, TextInput, ActivityIndicator
+} from "react-native";
+import { API_BASE_URL } from "@env";
+import { useNavigation } from "@react-navigation/native";
 
 export default function LocationListScreen() {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const navigation = useNavigation();
+
+  const handleSearch = async () => {
+    if (!query) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      setResults(data);
+    } catch (err) {
+      console.error('検索失敗:', err);
+    }
+    setLoading(false);
+  };
+
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
@@ -44,9 +40,15 @@ export default function LocationListScreen() {
       <View style={styles.section}>
         <Text style={styles.title2}>キーワード検索</Text>
         <View style={styles.textField}>
-          <Text style={styles.textGray}>映画やアニメのタイトルを入力</Text>
+          <TextInput
+            placeholder="映画やアニメのタイトルを入力"
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={handleSearch}
+            style={{ height: 40 }}
+          />
         </View>
-        <Text style={styles.info}>例: スタジオジブリ</Text>
+        <Text style={styles.info}>例: 君の名は</Text>
       </View>
 
       {/* Sort Options */}
@@ -70,20 +72,31 @@ export default function LocationListScreen() {
         </View>
       </View>
 
-      {/* Spot Cards */}
+      {/* Movie Results */}
       <View style={styles.section}>
-        {locations.map((loc, idx) => (
-          <View key={idx} style={styles.card}>
-            <View style={styles.imageContainer}>
-              <View style={styles.image}><Text style={styles.imageText}>{loc.image}</Text></View>
-              <View style={styles.tag}><Text style={styles.tagText}>{loc.tag}</Text></View>
-            </View>
-            <View style={styles.textContent}>
-              <Text style={styles.title6}>{loc.title}</Text>
-              <Text style={styles.subtitle}>{loc.subtitle}</Text>
-            </View>
-          </View>
-        ))}
+        {loading ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          results.map((movie, idx) => (
+            <TouchableOpacity
+              key={idx}
+              onPress={() => navigation.navigate('SpotInformation', { movie })}
+            >
+              <View style={styles.card}>
+                <View style={styles.imageContainer}>
+                  <Image
+                    source={{ uri: `https://image.tmdb.org/t/p/w500${movie.poster_path}` }}
+                    style={{ width: "100%", height: 164 }}
+                  />
+                  <View style={styles.tag}><Text style={styles.tagText}>{movie.title}</Text></View>
+                </View>
+                <View style={styles.textContent}>
+                  <Text style={styles.subtitle}>{movie.release_date}</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
       </View>
 
       {/* Buttons */}
@@ -115,12 +128,9 @@ const styles = StyleSheet.create({
   areaChip: { borderColor: "#ccc", borderWidth: 1, padding: 12, borderRadius: 6, marginRight: 8 },
   card: { borderWidth: 1, borderColor: "#ccc", borderRadius: 6, marginBottom: 12 },
   imageContainer: { height: 164, backgroundColor: "#eee", justifyContent: "center" },
-  image: { flex: 1, justifyContent: "center", alignItems: "center" },
-  imageText: { textAlign: "center", fontSize: 12 },
   tag: { position: "absolute", top: 0, left: 0, backgroundColor: "#eee", padding: 4, borderTopLeftRadius: 6 },
   tagText: { fontSize: 12, fontWeight: "500" },
   textContent: { padding: 8 },
-  title6: { fontSize: 12 },
   subtitle: { fontSize: 16, fontWeight: "500" },
   buttonSection: { padding: 12 },
   secondaryButton: { borderColor: "#000", borderWidth: 1, padding: 12, borderRadius: 8, marginBottom: 8 },

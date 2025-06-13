@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_BASE_URL } from "@env";
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ export default function LoginScreen({ navigation }) {
     }
 
     try {
-      const response = await axios.post('http://10.108.0.173:3000/login', {
+      const response = await axios.post(`${API_BASE_URL}/login`, {
         email,
         password,
       });
