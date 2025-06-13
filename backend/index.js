@@ -5,6 +5,7 @@ const mysql = require('mysql2');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
 
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -18,8 +19,10 @@ const pool = mysql.createPool({
   database: 'toriaezu_db',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  charset: 'utf8mb4' // ← これを追加！
 });
+
 
 // DB接続をリトライする関数
 const waitForDB = (retries = 10, delay = 2000) => {
@@ -132,5 +135,24 @@ app.post('/login', (req, res) => {
         stamp: user.stamp
       }
     });
+  });
+});
+
+app.post('/api/saveSpot', (req, res) => {
+  const { user_id, title, poster_path, release_date } = req.body;
+  if (!user_id || !title) {
+    return res.status(400).json({ error: 'user_idとtitleは必須です' });
+  }
+
+  const sql = `
+    INSERT INTO saved_movies (user_id, title, poster_path, release_date)
+    VALUES (?, ?, ?, ?)
+  `;
+  pool.query(sql, [user_id, title, poster_path, release_date], (err, result) => {
+    if (err) {
+      console.error('保存エラー:', err);
+      return res.status(500).json({ error: '保存に失敗しました' });
+    }
+    res.json({ message: '保存成功', id: result.insertId });
   });
 });

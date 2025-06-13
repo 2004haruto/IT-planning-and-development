@@ -12,6 +12,7 @@ DROP TABLE IF EXISTS spot;
 DROP TABLE IF EXISTS creations;
 DROP TABLE IF EXISTS login_sessions;
 DROP TABLE IF EXISTS user;
+DROP TABLE IF EXISTS saved_movies; 
 
 -- 外部キー制約を再度有効化
 SET FOREIGN_KEY_CHECKS = 1;
@@ -49,6 +50,18 @@ CREATE TABLE creations (
     genre VARCHAR(50) NOT NULL,
     year DATE NOT NULL
 );
+
+CREATE TABLE saved_movies (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  title VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  release_date DATE,
+  poster_path TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES user(user_id)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 
 -- スポット
 CREATE TABLE spot (

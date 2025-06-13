@@ -1,16 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import {
   View, Text, Image, ScrollView, TouchableOpacity,
   StyleSheet, TextInput, ActivityIndicator
 } from "react-native";
 import { API_BASE_URL } from "@env";
 import { useNavigation } from "@react-navigation/native";
+import { UserContext } from "../context/UserContext"; // ← 追加
 
 export default function LocationListScreen() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation();
+  const { user } = useContext(UserContext); // ← ユーザーID取得
 
   const handleSearch = async () => {
     if (!query) return;
@@ -23,6 +25,25 @@ export default function LocationListScreen() {
       console.error('検索失敗:', err);
     }
     setLoading(false);
+  };
+
+  const handleMoviePress = async (movie) => {
+    try {
+      await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          release_date: movie.release_date,
+        }),
+      });
+    } catch (error) {
+      console.error("保存失敗:", error);
+    }
+
+    navigation.navigate('SpotInformation', { movie });
   };
 
   return (
@@ -80,7 +101,7 @@ export default function LocationListScreen() {
           results.map((movie, idx) => (
             <TouchableOpacity
               key={idx}
-              onPress={() => navigation.navigate('SpotInformation', { movie })}
+              onPress={() => handleMoviePress(movie)} // ← 修正ポイント
             >
               <View style={styles.card}>
                 <View style={styles.imageContainer}>
@@ -119,7 +140,6 @@ const styles = StyleSheet.create({
   section: { padding: 12 },
   title2: { fontSize: 14, fontWeight: "500", marginBottom: 4 },
   textField: { borderWidth: 1, borderColor: "#ccc", padding: 8, borderRadius: 6 },
-  textGray: { color: "#888" },
   info: { fontSize: 12, color: "#888", marginTop: 4 },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   chip: { backgroundColor: "#eee", padding: 8, borderRadius: 6, marginRight: 8 },
