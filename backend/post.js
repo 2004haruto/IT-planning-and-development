@@ -1,36 +1,85 @@
 const pool = require('./db');
-const mysql = require('mysql2/promise');
+const path = require('path');
+const fs = require('fs');
 
-// 口コミ登録（INSERT）
-async function addPost(user_id, spot_id, content, score) {
-  const sql = 'INSERT INTO post (user_id, spot_id, content, score) VALUES (?, ?, ?, ?)';
-  const [result] = await pool.execute(sql, [user_id, spot_id, content, score]);
-  return result.insertId; // 登録されたcontent_id
+async function addPost(user_id, spot_id, content, score, imageUrls = [], files = []) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // 投稿本体
+    const [result] = await conn.execute(
+      'INSERT INTO post (user_id, spot_id, content, score) VALUES (?, ?, ?, ?)',
+      [user_id, spot_id, content, score]
+    );
+    const content_id = result.insertId;
+
+    // 画像URL（外部/すでにURL指定されているもの）
+    for (const image_url of imageUrls) {
+      await conn.execute(
+        'INSERT INTO post_image (content_id, image_url) VALUES (?, ?)',
+        [content_id, image_url]
+      );
+    }
+
+    // アップロードされたファイルを保存し、そのパスをDB登録
+    for (const file of files) {
+      // ここではファイルはすでに「uploads/」に保存されている（multerによる）
+      // 必要ならここでリネーム・移動処理も可
+      const image_url = '/uploads/' + path.basename(file.path);
+      await conn.execute(
+        'INSERT INTO post_image (content_id, image_url) VALUES (?, ?)',
+        [content_id, image_url]
+      );
+    }
+
+    await conn.commit();
+    return content_id;
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
 }
 
-// 口コミ一覧取得（SELECT）
+// spot_idごとに投稿＋画像一覧取得
 async function getPostsBySpot(spot_id) {
-  const sql = 'SELECT * FROM post WHERE spot_id = ? ORDER BY content_id DESC';
-  const [rows] = await pool.execute(sql, [spot_id]);
-  return rows;
+  // 投稿一覧取得
+  const [posts] = await pool.query(
+    'SELECT * FROM post WHERE spot_id = ? ORDER BY content_id DESC',
+    [spot_id]
+  );
+  if (posts.length === 0) return [];
+
+  // 投稿ID一覧
+  const contentIds = posts.map(p => p.content_id);
+
+  // 画像まとめて取得
+  let images = [];
+  if (contentIds.length > 0) {
+    // 複数IDでIN句（?に[ids]でOK：mysql2は配列を自動展開）
+    const [rows] = await pool.query(
+      `SELECT * FROM post_image WHERE content_id IN (?) ORDER BY image_id`,
+      [contentIds]
+    );
+    images = rows;
+  }
+
+  // 投稿ごとにimages配列を付与
+  return posts.map(post => ({
+    ...post,
+    images: images
+      .filter(img => img.content_id === post.content_id)
+      .map(img => ({
+        image_id: img.image_id,
+        image_url: img.image_url,
+        uploaded_at: img.uploaded_at
+      }))
+  }));
 }
 
 module.exports = {
   addPost,
   getPostsBySpot
 };
-
-
-
-
-// //テスト用
-// (async () => {
-//   // 口コミを新規登録
-//   const content_id = await addPost(1, 1, "最高の場所だった！", 5);
-//   const content_id2 = await addPost(1, 1, "変った場所です", 2);
-//   console.log("登録したcontent_id:", content_id);
-
-//   // 口コミを取得
-//   const posts = await getPostsBySpot(1);
-//   console.log("口コミ一覧:", posts);
-// })();
