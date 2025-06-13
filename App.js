@@ -11,6 +11,7 @@ import SpotMapScreen from './src/screens/SpotMapScreen';
 import RouteSuggestion from './src/screens/RouteSuggestion';
 import RouteGuideScreen from './src/screens/RouteGuideScreen';
 import SpotSelection from './src/screens/SpotSelection';
+import QuestScreen from './src/screens/QuestScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -27,6 +28,7 @@ export default function App() {
         <Stack.Screen name="RouteSuggestion" component={RouteSuggestion} />
         <Stack.Screen name="RouteGuideScreen" component={RouteGuideScreen} />
         <Stack.Screen name="SpotSelection" component={SpotSelection} />
+        <Stack.Screen name="QuestScreen" component={QuestScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

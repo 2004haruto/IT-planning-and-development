@@ -37,10 +37,11 @@ export default function RegisterScreen({ navigation }) {
 
     console.log('ImagePicker result:', result);
 
-    if (!result.cancelled) {
-      setIconUri(result.uri);
-      setIconBase64(result.base64);
-      console.log('画像選択成功:', result.uri);
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const asset = result.assets[0];
+      setIconUri(asset.uri);
+      setIconBase64(asset.base64);
+      console.log('画像選択成功:', asset.uri);
     } else {
       console.log('画像が選択されませんでした');
     }
@@ -88,25 +89,52 @@ export default function RegisterScreen({ navigation }) {
       <Text style={styles.title}>アカウント作成</Text>
 
       <Text style={styles.label}>ニックネーム</Text>
-      <TextInput style={styles.input} value={nickname} onChangeText={setNickname} placeholder="ニックネームを入力" />
+      <TextInput
+        style={styles.input}
+        value={nickname}
+        onChangeText={setNickname}
+        placeholder="ニックネームを入力"
+      />
       <Text style={styles.note}>3文字以上で入力してください</Text>
 
       <Text style={styles.label}>メールアドレス</Text>
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="メールアドレスを入力" keyboardType="email-address" autoCapitalize="none" />
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="メールアドレスを入力"
+        keyboardType="email-address"
+        autoCapitalize="none"
+      />
       <Text style={styles.note}>正しい形式で入力してください</Text>
 
       <Text style={styles.label}>パスワード</Text>
-      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="パスワードを入力" secureTextEntry />
+      <TextInput
+        style={styles.input}
+        value={password}
+        onChangeText={setPassword}
+        placeholder="パスワードを入力"
+        secureTextEntry
+      />
       <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
       <Text style={styles.label}>アイコン画像（任意）</Text>
-      {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : <Text style={styles.note}>未選択</Text>}
+      {iconUri ? (
+        <Image source={{ uri: iconUri }} style={styles.icon} />
+      ) : (
+        <Text style={styles.note}>未選択</Text>
+      )}
       <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
         <Text style={{ color: '#000' }}>画像を選択</Text>
       </TouchableOpacity>
 
       <Text style={styles.label}>興味ジャンル（任意）</Text>
-      <TextInput style={styles.input} value={genre} onChangeText={setGenre} placeholder="興味のジャンルを入力" />
+      <TextInput
+        style={styles.input}
+        value={genre}
+        onChangeText={setGenre}
+        placeholder="興味のジャンルを入力"
+      />
 
       <View style={styles.row}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelButton} disabled={loading}>
@@ -127,10 +155,29 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginTop: 5 },
   note: { fontSize: 12, color: '#666', marginBottom: 10 },
   icon: { width: 100, height: 100, borderRadius: 50, marginTop: 10 },
-  imageButton: { borderWidth: 1, borderColor: '#ccc', padding: 10, borderRadius: 5, marginTop: 10 },
+  imageButton: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    padding: 10,
+    borderRadius: 5,
+    marginTop: 10,
+    alignItems: 'center',
+  },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
-  cancelButton: { borderWidth: 1, borderColor: '#000', padding: 10, borderRadius: 5, flex: 1, marginRight: 10 },
+  cancelButton: {
+    borderWidth: 1,
+    borderColor: '#000',
+    padding: 10,
+    borderRadius: 5,
+    flex: 1,
+    marginRight: 10,
+  },
   cancelText: { textAlign: 'center' },
-  createButton: { backgroundColor: '#000', padding: 10, borderRadius: 5, flex: 1 },
+  createButton: {
+    backgroundColor: '#000',
+    padding: 10,
+    borderRadius: 5,
+    flex: 1,
+  },
   createText: { color: '#fff', textAlign: 'center' },
 });

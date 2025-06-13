@@ -1,12 +1,15 @@
 const express = require('express');
 const mysql = require('mysql2');
-const bodyParser = require('body-parser'); // ← 追加！
+const bodyParser = require('body-parser');
 
 const app = express();
 const PORT = 3000;
 
-app.use(bodyParser.json()); // ← JSONボディを扱えるようにする
+// 🔽 JSONとURLエンコードのサイズ制限を10MBに設定
+app.use(bodyParser.json({ limit: '10mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
 
+// MySQL接続プール
 const pool = mysql.createPool({
   host: 'my-mysql',
   user: 'toriaezu',
@@ -17,7 +20,7 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
-// DB接続をリトライする関数
+// DB接続リトライ機能
 const waitForDB = (retries = 10, delay = 2000) => {
   return new Promise((resolve, reject) => {
     const attempt = () => {
@@ -37,6 +40,7 @@ const waitForDB = (retries = 10, delay = 2000) => {
   });
 };
 
+// 起動処理
 waitForDB()
   .then(() => {
     app.listen(PORT, () => {
@@ -48,7 +52,7 @@ waitForDB()
     process.exit(1);
   });
 
-// ルートエンドポイント
+// テスト用エンドポイント
 app.get('/', (req, res) => {
   pool.query('SELECT NOW() AS time', (err, result) => {
     if (err) {
@@ -59,14 +63,15 @@ app.get('/', (req, res) => {
   });
 });
 
-
-// POST /users → ユーザー登録
+// ユーザー登録エンドポイント
 app.post('/users', (req, res) => {
   const { nickname, email, password, iconBase64, genre, stamp = 0 } = req.body;
   const iconBuffer = iconBase64 ? Buffer.from(iconBase64, 'base64') : null;
 
-  const sql = `INSERT INTO user (nickname, icon, genre, stamp, email, password)
-               VALUES (?, ?, ?, ?, ?, ?)`;
+  const sql = `
+    INSERT INTO user (nickname, icon, genre, stamp, email, password)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
 
   pool.query(sql, [nickname, iconBuffer, genre, stamp, email, password], (err, result) => {
     if (err) {
@@ -78,7 +83,7 @@ app.post('/users', (req, res) => {
   });
 });
 
-// ユーザー一覧取得API
+// ユーザー一覧取得エンドポイント
 app.get('/users', (req, res) => {
   pool.query('SELECT * FROM user', (err, results) => {
     if (err) {
@@ -89,15 +94,14 @@ app.get('/users', (req, res) => {
   });
 });
 
+// ログイン処理
 app.post('/login', (req, res) => {
   const { email, password } = req.body;
 
-  // バリデーション
   if (!email || !password) {
     return res.status(400).json({ error: 'emailとpasswordは必須です' });
   }
 
-  // DBクエリでユーザーを検索
   const sql = 'SELECT * FROM user WHERE email = ? AND password = ?';
   pool.query(sql, [email, password], (err, results) => {
     if (err) {
@@ -109,7 +113,6 @@ app.post('/login', (req, res) => {
       return res.status(401).json({ error: 'メールアドレスまたはパスワードが正しくありません' });
     }
 
-    // ログイン成功 → ユーザー情報を返す
     const user = results[0];
     res.json({
       message: 'ログイン成功',

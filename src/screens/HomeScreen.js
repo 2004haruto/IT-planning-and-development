@@ -7,7 +7,6 @@ export default function SceneWalkApp({ navigation }) {
     <ScrollView style={styles.container}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image source={require("../assets/top0.png")} style={styles.logo} />
         <Text style={styles.appTitle}>SceneWalk</Text>
       </View>
 
@@ -86,8 +85,9 @@ export default function SceneWalkApp({ navigation }) {
             onPress={() => {
               if (tab.title === 'マップ') {
                 navigation.navigate('SpotMapScreen');
+              } else if (tab.title === 'クエスト') {
+                navigation.navigate('QuestScreen'); // ← クエスト画面に遷移
               }
-              // 他のタブには別の処理を追加してもOK（例：HomeならSceneWalkAppなど）
             }}
             style={styles.tab}
           >
@@ -119,6 +119,7 @@ const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
   { icon: "🗺️", title: "マップ" },
+  { icon: "🧩", title: "クエスト" },
   { icon: "⚙️", title: "設定" },
 ];
 
