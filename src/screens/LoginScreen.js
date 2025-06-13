@@ -15,7 +15,7 @@ export default function LoginScreen({ navigation }) {
     }
 
     try {
-      const response = await axios.post('http://10.108.0.173:3000/login', {
+      const response = await axios.post('http://10.108.0.195:3000/login', {
         email,
         password,
       });
