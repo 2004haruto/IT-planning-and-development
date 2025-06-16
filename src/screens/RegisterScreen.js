@@ -55,7 +55,7 @@ export default function RegisterScreen({ navigation }) {
     setLoading(true);
 
     try {
-      const response = await fetch('http://10.108.0.195:3000/users', {
+      const response = await fetch('http://10.108.1.139:3000/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
