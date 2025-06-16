@@ -1,14 +1,14 @@
-const mysql = require('mysql2/promise');
+require('dotenv').config();
+const mysql = require('mysql2');
 
-const pool = mysql.createPool({
-  host: 'mysql',           // ←ここを「mysql」に！（docker-composeのサービス名！）
-  port: 3306,              // ←コンテナ間通信ならMySQLのデフォルト3306！
+cconst pool = mysql.createPool({
+  host: 'my-mysql',
   user: 'toriaezu',
   password: 'toriaezu',
   database: 'toriaezu_db',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  charset: 'utf8mb4'
 });
-
 module.exports = pool;

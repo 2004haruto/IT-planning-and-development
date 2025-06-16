@@ -1,13 +1,15 @@
 // screens/LoginScreen.js
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from "@env";
+import { UserContext } from '../context/UserContext';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const { setUser } = useContext(UserContext);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -22,6 +24,7 @@ export default function LoginScreen({ navigation }) {
       });
 
       const data = response.data;
+      setUser(data.user);
       console.log('ログイン成功:', data);
 
       // 例: トークンやユーザー情報が返ってくる場合
