@@ -1,7 +1,7 @@
 require('dotenv').config();
 const mysql = require('mysql2');
 
-cconst pool = mysql.createPool({
+const pool = mysql.createPool({
   host: 'my-mysql',
   user: 'toriaezu',
   password: 'toriaezu',
