@@ -1,7 +1,6 @@
 require('dotenv').config(); // ← 環境変数を最初に読み込む
 
 const express = require('express');
-const mysql = require('mysql2');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
 
@@ -12,17 +11,7 @@ const PORT = process.env.PORT || 3000;
 app.use(bodyParser.json());
 app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
 
-const pool = mysql.createPool({
-  host: 'my-mysql',
-  user: 'toriaezu',
-  password: 'toriaezu',
-  database: 'toriaezu_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  charset: 'utf8mb4' // ← これを追加！
-});
-
+const pool = require('./db');
 
 // DB接続をリトライする関数
 const waitForDB = (retries = 10, delay = 2000) => {
