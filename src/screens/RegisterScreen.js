@@ -10,6 +10,7 @@ import {
   Image,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { API_BASE_URL } from "@env";
 
 export default function RegisterScreen({ navigation }) {
   const [nickname, setNickname] = useState('');

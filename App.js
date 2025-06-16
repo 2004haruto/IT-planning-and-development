@@ -1,5 +1,3 @@
-//App.js
-
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from './src/screens/LoginScreen';
@@ -12,6 +10,8 @@ import RouteSuggestion from './src/screens/RouteSuggestion';
 import RouteGuideScreen from './src/screens/RouteGuideScreen';
 import SpotSelection from './src/screens/SpotSelection';
 import QuestScreen from './src/screens/QuestScreen';
+import ReviewPostScreen from './src/screens/ReviewPostScreen';
+import { UserProvider } from './src/context/UserContext';
 
 const Stack = createNativeStackNavigator();
 
@@ -33,3 +33,4 @@ export default function App() {
     </NavigationContainer>
   );
 }
+

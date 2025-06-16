@@ -1,12 +1,11 @@
 import React from "react";
+import { useRoute } from "@react-navigation/native";
 import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 
 export default function LocationSpotScreen( { navigation } ) {
   return (
     <View style={styles.container}>
-      {/* スクロール可能部分 */}
       <ScrollView style={styles.scrollArea}>
-
         {/* トップバー */}
         <View style={styles.topBar}>
           <Image source={require("../assets/top0.png")} style={styles.topImage} />
@@ -16,25 +15,33 @@ export default function LocationSpotScreen( { navigation } ) {
           </View>
         </View>
 
-        {/* スポット情報 */}
+        {/* スポット情報（映画タイトルと画像） */}
         <View style={styles.section}>
           <View style={styles.sectionTitle}>
-            <Text style={styles.sectionTitleMain}>スポット情報</Text>
+            <Text style={styles.sectionTitleMain}>タイトル</Text>
             <Text style={styles.sectionSubtitle}>詳細な説明</Text>
           </View>
           <View style={styles.article}>
             <View style={styles.imageContainer}>
-              {/* スポット画像はここに */}
-              <View style={styles.spotImagePlaceholder} />
+              {movie?.poster_path ? (
+                <Image
+                  source={{ uri: `https://image.tmdb.org/t/p/w500${movie.poster_path}` }}
+                  style={styles.spotImagePlaceholder}
+                />
+              ) : (
+                <View style={styles.spotImagePlaceholder} />
+              )}
             </View>
             <View style={styles.articleContent}>
-              <Text style={styles.articleTitle}>スポット名</Text>
+              <Text style={styles.articleTitle}>{movie?.title || "タイトル名未定"}</Text>
               <View style={styles.selectionBox} />
-              <Text style={styles.articleSubtitle}>ここにスポットの説明が入ります。</Text>
+              <Text style={styles.articleSubtitle}>{movie?.overview || "説明がありません。"}</Text>
             </View>
             <Image source={require("../assets/top0.png")} style={styles.vectorIcon} />
           </View>
         </View>
+
+
 
         {/* GPS連携 */}
         <View style={styles.mapContainer}>
@@ -233,9 +240,6 @@ export default function LocationSpotScreen( { navigation } ) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  scrollArea: { flex: 1 },
-
   // トップバー
   topBar: {
     backgroundColor: "#f5f5f5",
@@ -648,3 +652,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 });
+
+
+
+
+
+
+
+

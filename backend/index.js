@@ -1,24 +1,17 @@
+require('dotenv').config(); // ← 環境変数を最初に読み込む
+
 const express = require('express');
-const mysql = require('mysql2');
 const bodyParser = require('body-parser');
+const moviesRoute = require('./routes/movies'); // TMDb検索ルート
+
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// 🔽 JSONとURLエンコードのサイズ制限を10MBに設定
-app.use(bodyParser.json({ limit: '10mb' }));
-app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
+app.use(bodyParser.json());
+app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
 
-// MySQL接続プール
-const pool = mysql.createPool({
-  host: 'my-mysql',
-  user: 'toriaezu',
-  password: 'toriaezu',
-  database: 'toriaezu_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
+const pool = require('./db');
 
 // DB接続リトライ機能
 const waitForDB = (retries = 10, delay = 2000) => {
@@ -40,7 +33,7 @@ const waitForDB = (retries = 10, delay = 2000) => {
   });
 };
 
-// 起動処理
+// サーバー起動
 waitForDB()
   .then(() => {
     app.listen(PORT, () => {
@@ -52,7 +45,7 @@ waitForDB()
     process.exit(1);
   });
 
-// テスト用エンドポイント
+// 簡易チェック用ルート
 app.get('/', (req, res) => {
   pool.query('SELECT NOW() AS time', (err, result) => {
     if (err) {
@@ -63,7 +56,7 @@ app.get('/', (req, res) => {
   });
 });
 
-// ユーザー登録エンドポイント
+// ユーザー登録
 app.post('/users', (req, res) => {
   const { nickname, email, password, iconBase64, genre, stamp = 0 } = req.body;
   const iconBuffer = iconBase64 ? Buffer.from(iconBase64, 'base64') : null;
@@ -83,7 +76,7 @@ app.post('/users', (req, res) => {
   });
 });
 
-// ユーザー一覧取得エンドポイント
+// ユーザー一覧取得
 app.get('/users', (req, res) => {
   pool.query('SELECT * FROM user', (err, results) => {
     if (err) {
@@ -125,5 +118,24 @@ app.post('/login', (req, res) => {
         stamp: user.stamp
       }
     });
+  });
+});
+
+app.post('/api/saveSpot', (req, res) => {
+  const { user_id, title, poster_path, release_date } = req.body;
+  if (!user_id || !title) {
+    return res.status(400).json({ error: 'user_idとtitleは必須です' });
+  }
+
+  const sql = `
+    INSERT INTO saved_movies (user_id, title, poster_path, release_date)
+    VALUES (?, ?, ?, ?)
+  `;
+  pool.query(sql, [user_id, title, poster_path, release_date], (err, result) => {
+    if (err) {
+      console.error('保存エラー:', err);
+      return res.status(500).json({ error: '保存に失敗しました' });
+    }
+    res.json({ message: '保存成功', id: result.insertId });
   });
 });
