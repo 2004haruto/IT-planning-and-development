@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  SafeAreaView,
   View,
   Text,
   TextInput,
@@ -8,6 +9,8 @@ import {
   Alert,
   ActivityIndicator,
   Image,
+  Platform,
+  StatusBar,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { API_BASE_URL } from "@env";
@@ -86,70 +89,85 @@ export default function RegisterScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>アカウント作成</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <Text style={styles.title}>アカウント作成</Text>
 
-      <Text style={styles.label}>ニックネーム</Text>
-      <TextInput
-        style={styles.input}
-        value={nickname}
-        onChangeText={setNickname}
-        placeholder="ニックネームを入力"
-      />
-      <Text style={styles.note}>3文字以上で入力してください</Text>
+        <Text style={styles.label}>ニックネーム</Text>
+        <TextInput
+          style={styles.input}
+          value={nickname}
+          onChangeText={setNickname}
+          placeholder="ニックネームを入力"
+        />
+        <Text style={styles.note}>3文字以上で入力してください</Text>
 
-      <Text style={styles.label}>メールアドレス</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        placeholder="メールアドレスを入力"
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-      <Text style={styles.note}>正しい形式で入力してください</Text>
+        <Text style={styles.label}>メールアドレス</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="メールアドレスを入力"
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+        <Text style={styles.note}>正しい形式で入力してください</Text>
 
-      <Text style={styles.label}>パスワード</Text>
-      <TextInput
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        placeholder="パスワードを入力"
-        secureTextEntry
-      />
-      <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
+        <Text style={styles.label}>パスワード</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          placeholder="パスワードを入力"
+          secureTextEntry
+        />
+        <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
-      <Text style={styles.label}>アイコン画像（任意）</Text>
-      {iconUri ? (
-        <Image source={{ uri: iconUri }} style={styles.icon} />
-      ) : (
-        <Text style={styles.note}>未選択</Text>
-      )}
-      <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
-        <Text style={{ color: '#000' }}>画像を選択</Text>
-      </TouchableOpacity>
-
-      <Text style={styles.label}>興味ジャンル（任意）</Text>
-      <TextInput
-        style={styles.input}
-        value={genre}
-        onChangeText={setGenre}
-        placeholder="興味のジャンルを入力"
-      />
-
-      <View style={styles.row}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelButton} disabled={loading}>
-          <Text style={styles.cancelText}>キャンセル</Text>
+        <Text style={styles.label}>アイコン画像（任意）</Text>
+        {iconUri ? (
+          <Image source={{ uri: iconUri }} style={styles.icon} />
+        ) : (
+          <Text style={styles.note}>未選択</Text>
+        )}
+        <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
+          <Text style={{ color: '#000' }}>画像を選択</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={handleCreateAccount} style={styles.createButton} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.createText}>アカウント作成</Text>}
-        </TouchableOpacity>
+
+        <Text style={styles.label}>興味ジャンル（任意）</Text>
+        <TextInput
+          style={styles.input}
+          value={genre}
+          onChangeText={setGenre}
+          placeholder="興味のジャンルを入力"
+        />
+
+        <View style={styles.row}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.cancelButton}
+            disabled={loading}
+          >
+            <Text style={styles.cancelText}>キャンセル</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleCreateAccount}
+            style={styles.createButton}
+            disabled={loading}
+          >
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.createText}>アカウント作成</Text>}
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+  },
   container: { padding: 20, flex: 1, backgroundColor: '#fff' },
   title: { fontSize: 24, marginBottom: 20 },
   label: { fontWeight: 'bold', marginTop: 10 },

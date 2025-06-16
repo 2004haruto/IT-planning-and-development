@@ -58,7 +58,7 @@ export default function QuestScreen( { navigation } ) {
       <View style={styles.buttonWrapper}>
         <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>クエストの説明</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>キャンセル</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton}><Text style={styles.primaryText}>クエストを開始</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('ReviewPostScreen')}><Text style={styles.primaryText}>クエストを開始</Text></TouchableOpacity>
       </View>
 
       {/* Progress Section */}
