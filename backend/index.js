@@ -3,13 +3,14 @@ require('dotenv').config(); // ← 環境変数を最初に読み込む
 const express = require('express');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
-
+const rootRoutes = require('./root');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(bodyParser.json());
 app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
+app.use('/api', rootRoutes);
 
 const pool = require('./db');
 
