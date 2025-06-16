@@ -1,182 +1,150 @@
 import React from "react";
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import {
+    View,
+    Text,
+    TextInput,
+    ScrollView,
+    TouchableOpacity,
+    StyleSheet,
+} from "react-native";
 
-export default function RouteSuggestion( { navigation } ) {
-  const plans = [
-    { id: 1, title: "詳細を見る", subtitle: "新宿・池袋1日巡礼コース" },
-    { id: 2, title: "このプランで巡る", subtitle: "秋葉原・上野1日巡礼コース" },
-    { id: 3, title: "このプランで巡る", subtitle: "渋谷・原宿1日巡礼コース" },
-  ];
-
-  return (
-    <View style={styles.page}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <View style={styles.content}>
-          <Text style={styles.title}>AIによるルート提案</Text>
-          <View style={styles.iconButtons}>
+export default function RouteSuggestionScreen( { navigation } ) {
+    return (
+    <View style={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+        <Text style={styles.title}>AIによるルート提案</Text>
+        <View style={styles.icons}>
             <Text style={styles.icon}>🔍</Text>
-            <Text style={styles.icon}>♡</Text>
-          </View>
+            <Text style={styles.icon}>🤍</Text>
         </View>
-      </View>
-
-      {/* 出発地選択 */}
-      <View style={styles.input}>
-        <Text style={styles.title2}>出発地 / エリアを選択</Text>
-        <View style={styles.textfield}>
-          <TextInput
-            placeholder="出発地を入力..."
-            placeholderTextColor="#999"
-            style={styles.text}
-          />
         </View>
-      </View>
 
-      {/* 検索ボタン */}
-      <View style={styles.button}>
-        <TouchableOpacity onPress={() => navigation.navigate('RouteGuideScreen')} style={styles.primary}>
-          <Text style={styles.title3}>検索</Text>
+        {/* 出発地選択 */}
+        <Text style={styles.label}>出発地 / エリアを選択</Text>
+        <TextInput
+        style={styles.input}
+        placeholder="出発地を入力..."
+        placeholderTextColor="#888"
+        />
+
+        {/* 検索ボタン */}
+        <TouchableOpacity style={styles.searchButton} onPress={() => navigation.navigate('RouteGuideScreen')}>
+        <Text style={styles.searchButtonText}>検索</Text>
         </TouchableOpacity>
-      </View>
 
-      {/* プラン一覧 */}
-      <ScrollView horizontal style={styles.row} showsHorizontalScrollIndicator={false}>
-        {plans.map((plan) => (
-          <View key={plan.id} style={styles.card}>
-            <View style={styles.imageContainer}>
-              <View style={styles.image}>
-                <Text style={styles.title4}>地図のサムネイル</Text>
-              </View>
+        {/* カードリスト */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {[...Array(3)].map((_, index) => (
+            <View key={index} style={styles.card}>
+            <View style={styles.thumbnail}>
+                <Text style={styles.thumbnailText}>地図のサムネイル</Text>
             </View>
-            <View style={styles.textContent}>
-              <Text style={styles.title5}>{plan.title}</Text>
-              <Text style={styles.subtitle}>{plan.subtitle}</Text>
-              <View style={styles.iconButtons2}>
-                <Text style={styles.icon}>🔘</Text>
-                <Text style={styles.icon}>🔘</Text>
-              </View>
+            <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>
+                {index === 0 ? "詳細を見る" : "このプランで巡る"}
+                </Text>
+                <Text style={styles.cardTitle}>
+                {["新宿・池袋1日巡り", "秋葉原・上野1日", "渋谷・原宿1日"][index]}
+                </Text>
+                <View style={styles.radioGroup}>
+                <View style={styles.radio} />
+                <View style={styles.radio} />
+                </View>
             </View>
-          </View>
+            </View>
         ))}
-      </ScrollView>
+        </ScrollView>
     </View>
-  );
+    );
 }
 
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingTop: 40,
-  },
-  topBar: {
-    backgroundColor: "#fff",
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  content: {
-    padding: 12,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: "500",
-    color: "#000",
-  },
-  iconButtons: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  icon: {
-    width: 24,
-    height: 24,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  input: {
-    padding: 12,
-  },
-  title2: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#000",
-    marginBottom: 4,
-  },
-  textfield: {
-    borderWidth: 1,
-    borderColor: "rgba(0, 0, 0, 0.1)",
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  text: {
-    fontSize: 14,
-    color: "#000",
-  },
-  button: {
-    paddingHorizontal: 12,
-    marginTop: 8,
-  },
-  primary: {
-    backgroundColor: "#000",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  title3: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  row: {
-    paddingHorizontal: 12,
-    marginTop: 12,
-  },
-  card: {
-    width: 150,
-    borderWidth: 1,
-    borderColor: "rgba(0, 0, 0, 0.1)",
-    borderRadius: 6,
-    overflow: "hidden",
-    marginRight: 8,
-  },
-  imageContainer: {
-    height: 150,
-    backgroundColor: "rgba(0, 0, 0, 0.05)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  image: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  title4: {
-    fontSize: 12,
-    color: "#000",
-  },
-  textContent: {
-    padding: 8,
-  },
-  title5: {
-    fontSize: 12,
-    color: "#000",
-  },
-  subtitle: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "#000",
-    marginVertical: 4,
-  },
-  iconButtons2: {
-    flexDirection: "row",
-    gap: 8,
-  },
+    container: {
+        flex: 1,
+        padding: 16,
+        paddingTop: 48,
+        backgroundColor: "#fff",
+    },
+    header: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    title: {
+        fontSize: 20,
+        fontWeight: "bold",
+    },
+    icons: {
+        flexDirection: "row",
+        gap: 8,
+    },
+    icon: {
+        fontSize: 20,
+        marginHorizontal: 4,
+    },
+    label: {
+        fontSize: 14,
+        marginBottom: 4,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: "#ccc",
+        borderRadius: 8,
+        padding: 10,
+        marginBottom: 16,
+    },
+    searchButton: {
+        backgroundColor: "black",
+        borderRadius: 8,
+        paddingVertical: 12,
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    searchButtonText: {
+        color: "#fff",
+        fontWeight: "bold",
+    },
+    card: {
+        width: 180,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: "#ddd",
+        marginRight: 12,
+        overflow: "hidden",
+        backgroundColor: "#f9f9f9",
+    },
+    thumbnail: {
+        height: 100,
+        backgroundColor: "#e0e0e0",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    thumbnailText: {
+        color: "#444",
+    },
+    cardBody: {
+        padding: 8,
+    },
+    cardLabel: {
+        fontSize: 12,
+        color: "#777",
+    },
+    cardTitle: {
+        fontSize: 14,
+        fontWeight: "bold",
+        marginVertical: 4,
+    },
+    radioGroup: {
+        flexDirection: "row",
+        gap: 8,
+    },
+    radio: {
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: "#888",
+    },
 });
