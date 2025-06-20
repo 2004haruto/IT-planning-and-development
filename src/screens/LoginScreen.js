@@ -1,5 +1,5 @@
 // screens/LoginScreen.js
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import {
   SafeAreaView,
   View,
@@ -28,7 +28,7 @@ export default function LoginScreen({ navigation }) {
     }
 
     try {
-      const response = await axios.post('http://10.108.1.139:3000/login', {
+      const response = await axios.post(`${API_BASE_URL}/login`, {
         email,
         password,
       });
