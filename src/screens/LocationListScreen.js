@@ -7,14 +7,50 @@ import { API_BASE_URL } from "@env";
 import { useNavigation } from "@react-navigation/native";
 import { UserContext } from "../context/UserContext"; // ← 追加
 
-
-
-export default function LocationListScreen( { navigation } ) {
+export default function LocationListScreen() {
   const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const navigation = useNavigation();
+  const { user } = useContext(UserContext); // ← ユーザーID取得
+
+  const handleSearch = async () => {
+    if (!query) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      setResults(data);
+    } catch (err) {
+      console.error('検索失敗:', err);
+    }
+    setLoading(false);
+  };
+
+  const handleMoviePress = async (movie) => {
+    try {
+      await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          release_date: movie.release_date,
+        }),
+      });
+    } catch (error) {
+      console.error("保存失敗:", error);
+    }
+
+    navigation.navigate('SpotInformation', { movie });
+  };
+
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
       <View style={styles.topBar}>
+        <Image source={require("../assets/top0.png")} style={styles.topImage} />
         <View style={styles.topContent}>
           <Image source={require("../assets/top0.png")} style={styles.icon} />
           <Text style={styles.title}>ロケ地・聖地一覧</Text>
@@ -59,22 +95,29 @@ export default function LocationListScreen( { navigation } ) {
 
       {/* Movie Results */}
       <View style={styles.section}>
-        <TouchableOpacity onPress={() => navigation.navigate('SpotInformation')}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {locations.map((loc, idx) => (
-            <View key={idx} style={[styles.card, { marginRight: 12, width: 200 }]}>
-              <View style={styles.imageContainer}>
-                <View style={styles.image}><Text style={styles.imageText}>{loc.image}</Text></View>
-                <View style={styles.tag}><Text style={styles.tagText}>{loc.tag}</Text></View>
+        {loading ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          results.map((movie, idx) => (
+            <TouchableOpacity
+              key={idx}
+              onPress={() => handleMoviePress(movie)} // ← 修正ポイント
+            >
+              <View style={styles.card}>
+                <View style={styles.imageContainer}>
+                  <Image
+                    source={{ uri: `https://image.tmdb.org/t/p/w500${movie.poster_path}` }}
+                    style={{ width: "100%", height: 164 }}
+                  />
+                  <View style={styles.tag}><Text style={styles.tagText}>{movie.title}</Text></View>
+                </View>
+                <View style={styles.textContent}>
+                  <Text style={styles.subtitle}>{movie.release_date}</Text>
+                </View>
               </View>
-              <View style={styles.textContent}>
-                <Text style={styles.title6}>{loc.title}</Text>
-                <Text style={styles.subtitle}>{loc.subtitle}</Text>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-        </TouchableOpacity>
+            </TouchableOpacity>
+          ))
+        )}
       </View>
 
       {/* Buttons */}

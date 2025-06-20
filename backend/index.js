@@ -3,18 +3,17 @@ require('dotenv').config(); // ← 環境変数を最初に読み込む
 const express = require('express');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
-const rootRoutes = require('./root');
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(bodyParser.json());
 app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
-app.use('/api', rootRoutes);
 
 const pool = require('./db');
 
-// DB接続リトライ機能
+// DB接続をリトライする関数
 const waitForDB = (retries = 10, delay = 2000) => {
   return new Promise((resolve, reject) => {
     const attempt = () => {
@@ -59,21 +58,27 @@ app.get('/', (req, res) => {
 
 // ユーザー登録
 app.post('/users', (req, res) => {
-  const { nickname, email, password, iconBase64, genre, stamp = 0 } = req.body;
-  const iconBuffer = iconBase64 ? Buffer.from(iconBase64, 'base64') : null;
+  const { nickname, icon, genre, stamp = 0, email, password } = req.body;
+
+  if (!nickname || !email || !password) {
+    return res.status(400).json({ error: 'nicknameとemailとpasswordは必須です' });
+  }
 
   const sql = `
     INSERT INTO user (nickname, icon, genre, stamp, email, password)
     VALUES (?, ?, ?, ?, ?, ?)
   `;
 
-  pool.query(sql, [nickname, iconBuffer, genre, stamp, email, password], (err, result) => {
+  pool.query(sql, [nickname, icon, genre, stamp, email, password], (err, result) => {
     if (err) {
       console.error('ユーザー登録エラー:', err);
       return res.status(500).json({ error: '登録に失敗しました' });
     }
 
-    res.status(201).json({ message: 'ユーザー登録成功', user_id: result.insertId });
+    res.status(201).json({
+      message: 'ユーザー登録成功',
+      user_id: result.insertId
+    });
   });
 });
 

@@ -1,5 +1,5 @@
 // history.js
-const pool = require('./db'); // 例: db.jsでpoolをエクスポートしている場合
+const pool = require('../db'); // 例: db.jsでpoolをエクスポートしている場合
 
 // 巡礼履歴 登録
 async function addHistory(user_id, creations_id, spot_id) {
