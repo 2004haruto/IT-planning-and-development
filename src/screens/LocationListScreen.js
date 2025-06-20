@@ -7,7 +7,10 @@ import { API_BASE_URL } from "@env";
 import { useNavigation } from "@react-navigation/native";
 import { UserContext } from "../context/UserContext"; // ← 追加
 
+
+
 export default function LocationListScreen( { navigation } ) {
+  const [query, setQuery] = useState('');
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
