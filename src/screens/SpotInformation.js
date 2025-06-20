@@ -2,15 +2,16 @@ import React from "react";
 import { useRoute } from "@react-navigation/native";
 import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 
-export default function LocationSpotScreen( { navigation } ) {
+export default function LocationSpotScreen() {
+  const route = useRoute();
+  const { movie } = route.params || {};
+
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scrollArea}>
         {/* トップバー */}
         <View style={styles.topBar}>
-          <Image source={require("../assets/top0.png")} style={styles.topImage} />
           <View style={styles.topBarContent}>
-            <Image source={require("../assets/top0.png")} style={styles.icLeft} />
             <Text style={styles.topBarTitle}>ロケ地スポット情報</Text>
           </View>
         </View>
@@ -37,7 +38,6 @@ export default function LocationSpotScreen( { navigation } ) {
               <View style={styles.selectionBox} />
               <Text style={styles.articleSubtitle}>{movie?.overview || "説明がありません。"}</Text>
             </View>
-            <Image source={require("../assets/top0.png")} style={styles.vectorIcon} />
           </View>
         </View>
 
@@ -49,15 +49,6 @@ export default function LocationSpotScreen( { navigation } ) {
             <Image source={require("../assets/top0.png")} style={styles.mapImage} />
             <Text style={styles.mapTitle}>GPS連携でスポットの位置を表示</Text>
             <Image source={require("../assets/top0.png")} style={styles.icLocation} />
-          </View>
-        </View>
-
-        {/* 映画・アニメタイトル */}
-        <View style={styles.avatarSection}>
-          <View style={styles.avatarCircle} />
-          <View style={styles.avatarTextFrame}>
-            <Text style={styles.avatarTitle}>映画・アニメタイトル</Text>
-            <Text style={styles.avatarSubtitle}>ロケ地の詳細情報</Text>
           </View>
         </View>
 
@@ -205,7 +196,7 @@ export default function LocationSpotScreen( { navigation } ) {
 
       {/* ボタン群 */}
       <View style={styles.buttonBar}>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate("RouteSuggestion")}>
+        <TouchableOpacity style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>ルート案内</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.secondaryButton}>

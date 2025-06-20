@@ -23,16 +23,13 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE user (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     nickname VARCHAR(50) NOT NULL,
-    icon MEDIUMBLOB,
+    icon TEXT,
     genre VARCHAR(50),
     stamp INT NOT NULL DEFAULT 0,
     email VARCHAR(255) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL
 );
 
--- 画像をTEXTからMEDIUMBLOBに変更
--- ALTER TABLE user
--- MODIFY COLUMN icon MEDIUMBLOB;
 
 -- ログイン情報
 CREATE TABLE login_sessions (
