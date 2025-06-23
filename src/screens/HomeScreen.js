@@ -1,8 +1,14 @@
-// SceneWalkApp.js
-import React from "react";
-import { View, Text, TextInput, ScrollView, Image, TouchableOpacity, StyleSheet } from "react-native";
+import React, { useContext, useEffect } from "react";
+import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { UserContext } from "../context/UserContext";
 
 export default function SceneWalkApp({ navigation }) {
+  const { user } = useContext(UserContext);
+
+  useEffect(() => {
+    console.log("SceneWalkApp の user 情報:", user);
+  }, [user]);
+
   return (
     <ScrollView style={styles.container}>
       {/* Top Bar */}
@@ -12,7 +18,7 @@ export default function SceneWalkApp({ navigation }) {
       </View>
 
       {/* Search Section */}
-    <View style={styles.inputSection}>
+      <View style={styles.inputSection}>
         <Text style={styles.label}>場所を検索</Text>
         <TouchableOpacity onPress={() => navigation.navigate('LocationList')}>
           <View style={styles.input}>
@@ -26,8 +32,13 @@ export default function SceneWalkApp({ navigation }) {
       <View style={styles.userSection}>
         <View style={styles.avatar} />
         <View>
-          <Text style={styles.username}>ユーザー名</Text>
-          <Text style={styles.loginStatus}>ログイン中</Text>
+          <Text style={styles.username}>
+            {user && user.nickname ? user.nickname : 'ゲスト'}
+          </Text>
+          <Text style={styles.loginStatus}>
+            {user && user.nickname ? 'ログイン中' : '未ログイン'}
+          </Text>
+
         </View>
       </View>
 

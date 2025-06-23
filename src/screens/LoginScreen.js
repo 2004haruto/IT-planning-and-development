@@ -11,42 +11,48 @@ export default function LoginScreen({ navigation }) {
   const { setUser } = useContext(UserContext);
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('エラー', 'メールアドレスとパスワードを入力してください');
-      return;
+  if (!email || !password) {
+    Alert.alert('エラー', 'メールアドレスとパスワードを入力してください');
+    return;
+  }
+
+  try {
+    console.log('ログインリクエスト送信:', { email, password });
+    const response = await axios.post(`${API_BASE_URL}/login`, {
+      email,
+      password,
+    });
+
+    const data = response.data;
+    console.log('ログイン成功:', data);
+
+    // nickname をセット
+    setUser({
+      user_id: data.user.user_id,
+      nickname: data.user.nickname,
+      email: data.user.email
+    });
+
+    // トークン保存例（必要であれば）
+    // await AsyncStorage.setItem('token', data.token);
+
+    navigation.replace('Home');  // replace にすると戻るで Login に戻らない
+  } catch (error) {
+    console.error('ログインエラー:', error);
+
+    let message = 'ログインに失敗しました。メールアドレスとパスワードを確認してください';
+
+    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      message = 'ネットワークがタイムアウトしました。接続状況を確認してください';
+    } else if (error.response?.data?.message) {
+      message = error.response.data.message;
+    } else if (error.message) {
+      message = error.message;
     }
 
-    try {
-      console.log('ログインリクエスト送信:', { email, password });
-      const response = await axios.post(`${API_BASE_URL}/login`, {
-        email,
-        password,
-      });
-
-      const data = response.data;
-      console.log('ログイン成功:', data);
-      setUser(data.user);
-
-      // トークン保存例（必要であれば）
-      // await AsyncStorage.setItem('token', data.token);
-
-      navigation.navigate('Home');
-    } catch (error) {
-      console.error('ログインエラー:', error);
-
-      let message = 'ログインに失敗しました。メールアドレスとパスワードを確認してください';
-
-      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-        message = 'ネットワークがタイムアウトしました。接続状況を確認してください';
-      } else if (error.response?.data?.message) {
-        message = error.response.data.message;
-      } else if (error.message) {
-        message = error.message;
-      }
-
-      Alert.alert('ログイン失敗', message);
-    }
-  };
+    Alert.alert('ログイン失敗', message);
+  }
+};
 
   return (
     <View style={styles.container}>
