@@ -13,7 +13,7 @@ app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用�
 
 const pool = require('./db');
 
-// DB接続をリトライする関数
+// DB接続リトライ機能
 const waitForDB = (retries = 10, delay = 2000) => {
   return new Promise((resolve, reject) => {
     const attempt = () => {
@@ -58,27 +58,21 @@ app.get('/', (req, res) => {
 
 // ユーザー登録
 app.post('/users', (req, res) => {
-  const { nickname, icon, genre, stamp = 0, email, password } = req.body;
-
-  if (!nickname || !email || !password) {
-    return res.status(400).json({ error: 'nicknameとemailとpasswordは必須です' });
-  }
+  const { nickname, email, password, iconBase64, genre, stamp = 0 } = req.body;
+  const iconBuffer = iconBase64 ? Buffer.from(iconBase64, 'base64') : null;
 
   const sql = `
     INSERT INTO user (nickname, icon, genre, stamp, email, password)
     VALUES (?, ?, ?, ?, ?, ?)
   `;
 
-  pool.query(sql, [nickname, icon, genre, stamp, email, password], (err, result) => {
+  pool.query(sql, [nickname, iconBuffer, genre, stamp, email, password], (err, result) => {
     if (err) {
       console.error('ユーザー登録エラー:', err);
       return res.status(500).json({ error: '登録に失敗しました' });
     }
 
-    res.status(201).json({
-      message: 'ユーザー登録成功',
-      user_id: result.insertId
-    });
+    res.status(201).json({ message: 'ユーザー登録成功', user_id: result.insertId });
   });
 });
 
