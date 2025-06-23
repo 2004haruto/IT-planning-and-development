@@ -1,87 +1,110 @@
-// SceneWalkApp.js
 import React from "react";
-import { View, Text, TextInput, ScrollView, Image, TouchableOpacity, StyleSheet } from "react-native";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from "react-native";
 
 export default function SceneWalkApp({ navigation }) {
   return (
-    <ScrollView style={styles.container}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Image source={require("../assets/top0.png")} style={styles.logo} />
-        <Text style={styles.appTitle}>SceneWalk</Text>
-      </View>
-
-      {/* Search Section */}
-    <View style={styles.inputSection}>
-        <Text style={styles.label}>場所を検索</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('LocationList')}>
-          <View style={styles.input}>
-            <Text style={{ color: '#888' }}>映画やアニメのタイトルを入力</Text>
-          </View>
-        </TouchableOpacity>
-        <Text style={styles.subText}>お気に入りの作品を見つけよう！</Text>
-      </View>
-
-      {/* User Info */}
-      <View style={styles.userSection}>
-        <View style={styles.avatar} />
-        <View>
-          <Text style={styles.username}>ユーザー名</Text>
-          <Text style={styles.loginStatus}>ログイン中</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView style={styles.container}>
+        {/* Top Bar */}
+        <View style={styles.topBar}>
+          <Image source={require("../assets/top0.png")} style={styles.logo} />
+          <Text style={styles.appTitle}>SceneWalk</Text>
         </View>
-      </View>
 
-      {/* AI Recommendations */}
-      <Text style={styles.sectionTitle}>AIによるおすすめスポット</Text>
-      <ScrollView horizontal style={styles.cardRow}>
-        {recommendCards.map((card, i) => (
+        {/* Search Section */}
+        <View style={styles.inputSection}>
+          <Text style={styles.label}>場所を検索</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('LocationList')}>
+            <View style={styles.input}>
+              <Text style={{ color: '#888' }}>映画やアニメのタイトルを入力</Text>
+            </View>
+          </TouchableOpacity>
+          <Text style={styles.subText}>お気に入りの作品を見つけよう！</Text>
+        </View>
+
+        {/* User Info */}
+        <View style={styles.userSection}>
+          <View style={styles.avatar} />
+          <View>
+            <Text style={styles.username}>ユーザー名</Text>
+            <Text style={styles.loginStatus}>ログイン中</Text>
+          </View>
+        </View>
+
+        {/* AI Recommendations */}
+        <Text style={styles.sectionTitle}>AIによるおすすめスポット</Text>
+        <ScrollView horizontal style={styles.cardRow}>
+          {recommendCards.map((card, i) => (
+            <View key={i} style={styles.card}>
+              <View style={styles.imageContainer}>
+                <Text style={styles.imageTitle}>{card.title}</Text>
+                <Text style={styles.tag}>おすすめ</Text>
+              </View>
+              <Text style={styles.cardTitle}>{card.place}</Text>
+              <Text style={styles.cardSubtitle}>{card.description}</Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* Special Spots */}
+        <Text style={styles.sectionTitle}>特集スポット</Text>
+        {specialCards.map((card, i) => (
           <View key={i} style={styles.card}>
             <View style={styles.imageContainer}>
               <Text style={styles.imageTitle}>{card.title}</Text>
-              <Text style={styles.tag}>おすすめ</Text>
+              <Text style={styles.tag}>注目</Text>
             </View>
             <Text style={styles.cardTitle}>{card.place}</Text>
             <Text style={styles.cardSubtitle}>{card.description}</Text>
           </View>
         ))}
-      </ScrollView>
 
-      {/* Special Spots */}
-      <Text style={styles.sectionTitle}>特集スポット</Text>
-      {specialCards.map((card, i) => (
-        <View key={i} style={styles.card}>
-          <View style={styles.imageContainer}>
-            <Text style={styles.imageTitle}>{card.title}</Text>
-            <Text style={styles.tag}>注目</Text>
-          </View>
-          <Text style={styles.cardTitle}>{card.place}</Text>
-          <Text style={styles.cardSubtitle}>{card.description}</Text>
-        </View>
-      ))}
-
-      {/* Recent Visits */}
-      <Text style={styles.sectionTitle}>最近の訪問スポット</Text>
-      {recentSpots.map((spot, i) => (
-        <View key={i} style={styles.recentItem}>
-          <Text style={styles.icon}>{spot.icon}</Text>
-          <View>
-            <Text style={styles.cardTitle}>{spot.place}</Text>
-            <Text style={styles.cardSubtitle}>{spot.title}</Text>
-          </View>
-          <Text style={styles.visitors}>訪問者: {spot.visitors}</Text>
-        </View>
-      ))}
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        {navTabs.map((tab, i) => (
-          <View key={i} style={styles.tab}>
-            <Text style={styles.icon}>{tab.icon}</Text>
-            <Text style={styles.tabTitle}>{tab.title}</Text>
+        {/* Recent Visits */}
+        <Text style={styles.sectionTitle}>最近の訪問スポット</Text>
+        {recentSpots.map((spot, i) => (
+          <View key={i} style={styles.recentItem}>
+            <Text style={styles.icon}>{spot.icon}</Text>
+            <View>
+              <Text style={styles.cardTitle}>{spot.place}</Text>
+              <Text style={styles.cardSubtitle}>{spot.title}</Text>
+            </View>
+            <Text style={styles.visitors}>訪問者: {spot.visitors}</Text>
           </View>
         ))}
-      </View>
-    </ScrollView>
+
+        {/* Bottom Navigation */}
+        <View style={styles.bottomNav}>
+          {navTabs.map((tab, i) => (
+            <TouchableOpacity
+              key={i}
+              onPress={() => {
+                if (tab.title === 'マップ') {
+                  navigation.navigate('SpotMapScreen');
+                } else if (tab.title === 'クエスト') {
+                  navigation.navigate('QuestScreen');
+                } else if (tab.title === 'お気に入り') {
+                  navigation.navigate('FavoriteSpotScreen');
+                }
+              }}
+              style={styles.tab}
+            >
+              <Text style={styles.icon}>{tab.icon}</Text>
+              <Text style={styles.tabTitle}>{tab.title}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -103,11 +126,17 @@ const recentSpots = [
 const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
-  { icon: "🔔", title: "通知" },
+  { icon: "🗺️", title: "マップ" },
+  { icon: "🧩", title: "クエスト" },
   { icon: "⚙️", title: "設定" },
 ];
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingTop: Platform.OS === 'android' ? 30 : 0, // Android用のステータスバー余白
+  },
   container: { flex: 1, backgroundColor: "#fff" },
   topBar: { flexDirection: "row", alignItems: "center", padding: 16 },
   logo: { width: 24, height: 24, marginRight: 8 },
