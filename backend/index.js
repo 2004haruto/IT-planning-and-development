@@ -141,3 +141,7 @@ app.post('/api/saveSpot', (req, res) => {
     res.json({ message: '保存成功', id: result.insertId });
   });
 });
+
+// 🔽 追加
+const specialSpotRoutes = require('./routes/specialSpots');
+app.use('/special_spots', specialSpotRoutes);
