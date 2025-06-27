@@ -1,16 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const axios = require('axios');
+const { OpenAI } = require('openai');  // ✅ v4対応
 require('dotenv').config();
 
 // 環境変数チェック
-if (!process.env.GEMINI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
-  throw new Error('❌ .env に GEMINI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
+if (!process.env.OPENAI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
+  throw new Error('❌ .env に OPENAI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
 }
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash-latest' });
+// ✅ OpenAI 初期化（v4 では Configuration 不要）
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 // Unsplash API で画像検索
 async function searchUnsplash(query) {
@@ -28,9 +30,9 @@ async function searchUnsplash(query) {
     });
 
     if (res.data.results.length > 0) {
-      return res.data.results[0].urls.regular; // 適度なサイズの画像URL
+      return res.data.results[0].urls.regular;
     } else {
-      return 'https://via.placeholder.com/800x600?text=No+Image'; // 画像が見つからない場合
+      return 'https://via.placeholder.com/800x600?text=No+Image';
     }
   } catch (err) {
     console.error('❌ Unsplash API error:', err.message);
@@ -40,7 +42,7 @@ async function searchUnsplash(query) {
 
 // POST /special_spots
 router.post('/', async (req, res) => {
-  const user_interest = req.body.user_interest?.trim() || "人気の映画・アニメ";
+  const user_interest = req.body.user_interest?.trim() || '人気の映画・アニメ';
 
   const prompt = `
 「${user_interest}」に関する日本国内の映画やアニメのロケ地を2つ紹介してください。
@@ -61,19 +63,21 @@ router.post('/', async (req, res) => {
 `;
 
   try {
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4',
+      messages: [
+        { role: 'user', content: prompt },
+      ],
+      temperature: 0.7,
     });
 
-    const response = await result.response;
-    const text = response.text();
+    const text = completion.choices[0].message.content;
 
-    // コードブロックからJSONを抽出
+    // コードブロックからJSON抽出
     const match = text.match(/```(?:json)?\n([\s\S]*?)```/);
     const jsonText = match ? match[1] : text;
     const parsed = JSON.parse(jsonText);
 
-    // 各ロケ地に Unsplash の画像URLを追加
     for (const spot of parsed) {
       const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
       const imageUrl = await searchUnsplash(query);
@@ -82,7 +86,7 @@ router.post('/', async (req, res) => {
 
     res.json({ spots: parsed });
   } catch (error) {
-    console.error('❌ Gemini API error:', error.message);
+    console.error('❌ OpenAI API error:', error.message);
     res.status(500).json({
       error: 'AI出力の解析に失敗しました',
       detail: error.message,
