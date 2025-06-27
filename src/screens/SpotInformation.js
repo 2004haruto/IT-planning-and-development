@@ -4,7 +4,7 @@ import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet } from "rea
 
 export default function LocationSpotScreen() {
   const route = useRoute();
-  const { movie } = route.params || {};
+  const { movie, specialSpots } = route.params || {};
 
   return (
     <View style={styles.container}>
@@ -62,6 +62,34 @@ export default function LocationSpotScreen() {
             <View style={styles.pageDot} />
           </View>
         </View>
+
+
+       {specialSpots.map((spot, index) => (
+  <View key={index} style={styles.article}>
+    <View style={styles.imageContainer}>
+      {spot.image_url ? (
+        <Image
+          source={{ uri: spot.image_url }}
+          style={styles.spotImagePlaceholder}
+        />
+      ) : (
+        <View style={styles.spotImagePlaceholder} />
+      )}
+    </View>
+    <View style={styles.articleContent}>
+      <Text style={styles.articleTitle}>{spot.title || `スポット${index + 1}`}</Text>
+      <Text style={styles.articleSubtitle}>{spot.scene || 'シーン情報なし'}</Text>
+      <Text style={styles.articleSubtitle}>
+        {spot.place
+          ? `${spot.place.prefecture || '都道府県不明'} / ${spot.place.city || '市区町村不明'}`
+          : '場所情報なし'}
+      </Text>
+    </View>
+  </View>
+))}
+
+
+
 
         {/* みんなの投稿 */}
         <View style={styles.section}>
