@@ -59,8 +59,12 @@ export default function SceneWalkApp({ navigation }) {
         <View style={styles.userSection}>
           <View style={styles.avatar} />
           <View>
-            <Text style={styles.username}>ユーザー名</Text>
-            <Text style={styles.loginStatus}>ログイン中</Text>
+            <Text style={styles.username}>
+              {user && user.nickname ? user.nickname : 'ゲスト'}
+            </Text>
+            <Text style={styles.loginStatus}>
+              {user && user.nickname ? 'ログイン中' : '未ログイン'}
+            </Text>
           </View>
         </View>
 

@@ -34,11 +34,19 @@ export default function LoginScreen({ navigation }) {
 
       const data = response.data;
       console.log('ログイン成功:', data);
-      setUser(data.user);
 
-      // await AsyncStorage.setItem('token', data.token); // トークン保存が必要なら
+      // nickname 含む必要データをセット
+      setUser({
+        user_id: data.user.user_id,
+        nickname: data.user.nickname,
+        email: data.user.email
+      });
 
-      navigation.navigate('Home');
+      // 必要ならトークン保存
+      // await AsyncStorage.setItem('token', data.token);
+
+      // replace でログイン画面に戻れないようにする
+      navigation.replace('Home');
     } catch (error) {
       console.error('ログインエラー:', error);
 
@@ -105,66 +113,19 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingTop: Platform.OS === 'android' ? 30 : 0, // Android用余白
+    paddingTop: Platform.OS === 'android' ? 30 : 0,
   },
-  container: {
-    padding: 20,
-    flex: 1,
-  },
-  title: {
-    fontSize: 24,
-    marginBottom: 20,
-  },
-  label: {
-    fontWeight: 'bold',
-    marginTop: 10,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-    padding: 10,
-    marginTop: 5,
-  },
-  placeholder: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 10,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  link: {
-    color: '#000',
-    textDecorationLine: 'underline',
-  },
-  loginButton: {
-    backgroundColor: '#000',
-    padding: 10,
-    borderRadius: 5,
-  },
-  loginText: {
-    color: '#fff',
-  },
-  footerText: {
-    marginTop: 30,
-  },
-  registerButton: {
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: '#000',
-    padding: 10,
-    borderRadius: 5,
-  },
-  registerText: {
-    textAlign: 'center',
-  },
-  note: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 5,
-  },
+  container: { padding: 20, flex: 1 },
+  title: { fontSize: 24, marginBottom: 20 },
+  label: { fontWeight: 'bold', marginTop: 10 },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginTop: 5 },
+  placeholder: { fontSize: 12, color: '#666', marginBottom: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20 },
+  link: { color: '#000', textDecorationLine: 'underline' },
+  loginButton: { backgroundColor: '#000', padding: 10, borderRadius: 5 },
+  loginText: { color: '#fff' },
+  footerText: { marginTop: 30 },
+  registerButton: { marginTop: 10, borderWidth: 1, borderColor: '#000', padding: 10, borderRadius: 5 },
+  registerText: { textAlign: 'center' },
+  note: { fontSize: 12, color: '#666', marginTop: 5 },
 });
