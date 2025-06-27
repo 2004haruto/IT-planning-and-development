@@ -50,10 +50,8 @@ export default function LocationListScreen() {
     <ScrollView style={styles.container}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image source={require("../assets/top0.png")} style={styles.topImage} />
         <View style={styles.topContent}>
-          <Image source={require("../assets/top0.png")} style={styles.icon} />
-          <Text style={styles.title}>ロケ地・聖地一覧</Text>
+          <Text style={styles.title}>映画検索</Text>
         </View>
       </View>
 
@@ -70,27 +68,6 @@ export default function LocationListScreen() {
           />
         </View>
         <Text style={styles.info}>例: 君の名は</Text>
-      </View>
-
-      {/* Sort Options */}
-      <View style={styles.section}>
-        <Text style={styles.title2}>並び替え</Text>
-        <View style={styles.row}>
-          <View style={styles.chip}><Text style={styles.text2}>人気順</Text></View>
-          <View style={styles.chip}><Text style={styles.text2}>エリア別</Text></View>
-          <View style={styles.chip}><Text style={styles.text2}>新着順</Text></View>
-        </View>
-        <Text style={styles.info}>希望の順序でスポットを表示</Text>
-      </View>
-
-      {/* Area Filters */}
-      <View style={styles.section}>
-        <Text style={styles.title3}>エリアフィルター</Text>
-        <View style={styles.row}>
-          <View style={styles.areaChip}><Text>📍 東京</Text></View>
-          <View style={styles.areaChip}><Text>🏞️ 京都</Text></View>
-          <View style={styles.areaChip}><Text>🏖️ 沖縄</Text></View>
-        </View>
       </View>
 
       {/* Movie Results */}
@@ -120,12 +97,6 @@ export default function LocationListScreen() {
         )}
       </View>
 
-      {/* Buttons */}
-      <View style={styles.buttonSection}>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>地図で見る</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>公式サイト</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton}><Text style={styles.primaryText}>すべてのロケ地を表示</Text></TouchableOpacity>
-      </View>
     </ScrollView>
   );
 }
