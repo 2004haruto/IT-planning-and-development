@@ -1,73 +1,113 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  TextInput,
+  ScrollView,
+  Platform,
+  SafeAreaView,
+} from 'react-native';
 
-export default function ReviewPostScreen({ style }) {
+const navTabs = [
+  { icon: '🏠', title: 'ホーム', screen: 'Home' },
+  { icon: '❤️', title: 'お気に入り', screen: 'FavoriteSpotScreen' },
+  { icon: '🗺️', title: 'マップ', screen: 'SpotMapScreen' },
+  { icon: '🧭', title: 'クエスト', screen: 'QuestScreen' },
+  { icon: '⚙️', title: '設定', screen: 'SettingScreen' },
+];
+
+export default function ReviewPostScreen({ style, navigation }) {
+  const [review, setReview] = useState('');
+  const [rating, setRating] = useState(null);
+
   return (
-    <View style={[styles.container, style]}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Image source={require('../../assets/icon.png')} style={styles.topImage} />
-        <View style={styles.content}>
-          <Image source={require('../../assets/icon.png')} style={styles.iconLeft} />
-          <Text style={styles.title}>レビュー投稿</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={[styles.container, style]}>
+        {/* Top Bar */}
+        <View style={styles.topBar}>
+          <View style={styles.content}>
+            <Text style={styles.title}>レビュー投稿</Text>
+          </View>
         </View>
-      </View>
 
-      {/* Input Section */}
-      <View style={styles.input}>
-        <Text style={styles.title2}>レビュー内容</Text>
-        <View style={styles.textField}>
-          <Text style={styles.text}>あなたのレビューをここに記入してください...</Text>
+        {/* Input Section */}
+        <View style={styles.input}>
+          <Text style={styles.title2}>レビュー内容</Text>
+          <TextInput
+            style={styles.textField}
+            multiline
+            numberOfLines={5}
+            maxLength={500}
+            placeholder="あなたのレビューをここに記入してください..."
+            value={review}
+            onChangeText={setReview}
+          />
+          <Text style={styles.info}>{review.length}/500文字</Text>
         </View>
-        <Text style={styles.info}>最大500文字</Text>
-      </View>
 
-      {/* Rating Selection */}
-      <View style={styles.selection}>
-        <Text style={styles.title2}>評価を選択</Text>
+        {/* Rating Selection */}
+        <View style={styles.selection}>
+          <Text style={styles.title2}>評価を選択</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.scrollRow}
+          >
+            {[1, 2, 3, 4, 5].map((star) => (
+              <TouchableOpacity
+                key={star}
+                style={[styles.chip, rating === star && styles.chipSelected]}
+                onPress={() => setRating(star)}
+              >
+                <Text style={[styles.text2, rating === star && styles.textSelected]}>
+                  {'⭐️'.repeat(star)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          <Text style={styles.info}>星の数で評価してください（1〜5）</Text>
+        </View>
+
+        {/* Buttons */}
         <View style={styles.buttonRow}>
-          {['⭐️⭐️⭐️⭐️⭐️', '⭐️⭐️⭐️⭐️', '⭐️⭐️⭐️', '⭐️⭐️', '⭐️'].map((stars, index) => (
-            <View style={index < 2 ? styles.chip : styles.chip2} key={index}>
-              <Text style={styles.text2}>{stars}</Text>
-            </View>
-          ))}
+          <TouchableOpacity style={styles.secondary}>
+            <Text style={styles.title3}>キャンセル</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.primary}>
+            <Text style={styles.title4}>投稿する</Text>
+          </TouchableOpacity>
         </View>
-        <Text style={styles.info}>星の数で評価してください</Text>
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.secondary}>
-          <Text style={styles.title3}>キャンセル</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.primary}>
-          <Text style={styles.title4}>投稿する</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
-        {['🏠 ホーム', '🔍 検索', '✉️ メッセージ', '⚙️ 設定'].map((label, index) => {
-          const [icon, title] = label.split(' ');
-          return (
-            <View style={styles.tab} key={index}>
-              <Text style={styles.icon}>{icon}</Text>
-              <Text style={styles.title5}>{title}</Text>
-            </View>
-          );
-        })}
+        {navTabs.map((tab, i) => (
+          <TouchableOpacity
+            key={i}
+            onPress={() => navigation.navigate(tab.screen)}
+            style={styles.tab}
+          >
+            <Text style={styles.icon}>{tab.icon}</Text>
+            <Text style={styles.tabTitle}>{tab.title}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   container: {
     backgroundColor: '#ffffff',
-    paddingBottom: 62,
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    paddingBottom: 80, // bottom nav height
   },
   topBar: {
     width: '100%',
@@ -77,11 +117,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 3,
-  },
-  topImage: {
-    width: '100%',
-    height: 24,
-    resizeMode: 'contain',
   },
   content: {
     flexDirection: 'row',
@@ -100,24 +135,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   input: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     width: '100%',
     gap: 4,
   },
   title2: {
     fontSize: 14,
     fontWeight: '500',
+    marginBottom: 4,
   },
   textField: {
     borderColor: 'rgba(0,0,0,0.1)',
     borderWidth: 1,
     borderRadius: 6,
     padding: 12,
-    marginTop: 4,
-  },
-  text: {
-    color: 'rgba(0,0,0,0.5)',
-    fontSize: 14,
+    textAlignVertical: 'top',
   },
   info: {
     fontSize: 12,
@@ -125,32 +158,41 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   selection: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
+    paddingTop: 24,
     width: '100%',
     gap: 4,
+  },
+  scrollRow: {
+    flexDirection: 'row',
+    paddingVertical: 4,
+    gap: 8,
+    paddingHorizontal: 4,
   },
   chip: {
     backgroundColor: 'rgba(0,0,0,0.05)',
     borderRadius: 6,
-    padding: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginRight: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chip2: {
-    backgroundColor: 'rgba(0,0,0,0.05)',
-    borderRadius: 6,
-    padding: 8,
-    width: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
+  chipSelected: {
+    backgroundColor: '#000',
   },
   text2: {
     fontSize: 14,
+    color: '#000',
+  },
+  textSelected: {
+    color: '#fff',
   },
   buttonRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
+    paddingTop: 24,
     width: '100%',
   },
   secondary: {
@@ -178,25 +220,22 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   bottomNav: {
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
     flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 12 : 24,
+    borderTopWidth: 1,
+    borderColor: '#eee',
     backgroundColor: '#fff',
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
   },
   tab: {
-    flex: 1,
     alignItems: 'center',
-    padding: 4,
   },
   icon: {
     fontSize: 20,
   },
-  title5: {
-    fontSize: 10,
+  tabTitle: {
+    fontSize: 12,
+    marginTop: 4,
   },
 });

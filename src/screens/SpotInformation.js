@@ -1,12 +1,13 @@
 import React from "react";
 import { useRoute } from "@react-navigation/native";
-import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
 
-export default function LocationSpotScreen() {
+export default function LocationSpotScreen( { navigation } ) {
   const route = useRoute();
   const { movie } = route.params || {};
 
   return (
+    
     <View style={styles.container}>
       <ScrollView style={styles.scrollArea}>
         {/* トップバー */}
@@ -38,28 +39,6 @@ export default function LocationSpotScreen() {
               <View style={styles.selectionBox} />
               <Text style={styles.articleSubtitle}>{movie?.overview || "説明がありません。"}</Text>
             </View>
-          </View>
-        </View>
-
-
-
-        {/* GPS連携 */}
-        <View style={styles.mapContainer}>
-          <View style={styles.mapInner}>
-            <Image source={require("../assets/top0.png")} style={styles.mapImage} />
-            <Text style={styles.mapTitle}>GPS連携でスポットの位置を表示</Text>
-            <Image source={require("../assets/top0.png")} style={styles.icLocation} />
-          </View>
-        </View>
-
-        {/* スポット画像ギャラリー */}
-        <View style={styles.galleryContainer}>
-          <Text style={styles.galleryTitle}>スポットの画像ギャラリー</Text>
-          <View style={styles.pagination}>
-            <View style={styles.pageDot} />
-            <View style={styles.pageDot} />
-            <View style={styles.pageDot} />
-            <View style={styles.pageDot} />
           </View>
         </View>
 
@@ -108,38 +87,11 @@ export default function LocationSpotScreen() {
 
         {/* 年代で絞り込み & ユーザーレビュー */}
         <View style={styles.section}>
-          <View style={styles.filterSection}>
-            <Text style={styles.filterTitle}>年代で絞り込み</Text>
-            <View style={styles.chipGroup}>
-              <View style={styles.chip}><Text style={styles.chipText}>2020年代</Text></View>
-              <View style={styles.chip}><Text style={styles.chipText}>2010年代</Text></View>
-              <View style={styles.chip}><Text style={styles.chipText}>2000年代</Text></View>
-            </View>
-          </View>
           <View style={styles.sectionTitleRow}>
-            <Text style={styles.sectionTitleMain}>ユーザーレビュー</Text>
-            <TouchableOpacity style={styles.reviewButton}>
+            <TouchableOpacity style={styles.reviewButton} onPress={() => navigation.navigate("ReviewPostScreen")}>
               <Text style={styles.reviewButtonText}>レビューを書く</Text>
               <Image source={require("../assets/top0.png")} style={styles.reviewIcon} />
             </TouchableOpacity>
-          </View>
-          <View style={styles.reviewRow}>
-            <View style={styles.reviewCard}>
-              <View style={styles.reviewUser}>
-                <View style={styles.postAvatar} />
-                <Text style={styles.reviewUserName}>ユーザー1</Text>
-                <Image source={require("../assets/top0.png")} style={styles.reviewFrame} />
-              </View>
-              <Text style={styles.reviewText}>素晴らしい体験でした！</Text>
-            </View>
-            <View style={styles.reviewCard}>
-              <View style={styles.reviewUser}>
-                <View style={styles.postAvatar} />
-                <Text style={styles.reviewUserName}>ユーザー2</Text>
-                <Image source={require("../assets/top0.png")} style={styles.reviewFrame} />
-              </View>
-              <Text style={styles.reviewText}>景色が最高です！</Text>
-            </View>
           </View>
         </View>
 
@@ -209,26 +161,34 @@ export default function LocationSpotScreen() {
 
       {/* ボトムナビ */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.tab}>
-          <Text style={styles.tabIcon}>🏠</Text>
-          <Text style={styles.tabText}>ホーム</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.tab}>
-          <Text style={styles.tabIcon}>🎬</Text>
-          <Text style={styles.tabText}>映画</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.tab}>
-          <Text style={styles.tabIcon}>🔥</Text>
-          <Text style={styles.tabText}>人気</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.tab}>
-          <Text style={styles.tabIcon}>👤</Text>
-          <Text style={styles.tabText}>マイページ</Text>
-        </TouchableOpacity>
+        {navTabs.map((tab, i) => (
+          <TouchableOpacity
+            key={i}
+            onPress={() => {
+              if (tab.title === "ホーム") navigation.navigate("Home");
+              else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
+              else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
+              else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
+              else if (tab.title === "設定") navigation.navigate("SettingScreen");
+            }}
+            style={styles.tab}
+          >
+            <Text style={styles.icon}>{tab.icon}</Text>
+            <Text style={styles.tabTitle}>{tab.title}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
   );
 }
+
+const navTabs = [
+  { icon: "🏠", title: "ホーム" },
+  { icon: "❤️", title: "お気に入り" },
+  { icon: "🗺️", title: "マップ" },
+  { icon: "🧭", title: "クエスト" },
+  { icon: "⚙️", title: "設定" },
+];
 
 const styles = StyleSheet.create({
   // トップバー
