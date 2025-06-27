@@ -5,6 +5,7 @@ const fs = require('fs');
 const { addPost, getPostsBySpot } = require('./post');
 const { addHistory, getHistoryByUser } = require('./history');
 
+
 const app = express();
 app.use(express.json());
 

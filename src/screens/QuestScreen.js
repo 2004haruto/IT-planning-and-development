@@ -1,116 +1,134 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Platform, SafeAreaView } from 'react-native';
 
-export default function QuestScreen( { navigation } ) {
+export default function QuestScreen({ navigation }) {
   return (
-    <ScrollView style={styles.container}>
-      {/* タブグループ */}
-      <View style={styles.tabGroup}>
-        {[
-          { icon: '✅', label: '達成済み' },
-          { icon: '❌', label: '未達成' },
-          { icon: '🏆', label: 'スタンプ' },
-        ].map((item, index) => (
-          <View key={index} style={styles.tab}>
-            <View style={styles.tabIconWrapper}>
-              <Text style={styles.icon}>{item.icon}</Text>
-            </View>
-            <Text style={styles.tabLabel}>{item.label}</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={{ flex: 1 }}>
+        <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
+          {/* タブグループ */}
+          <View style={styles.tabGroup}>
+            {[
+              { icon: '✅', label: '達成済み' },
+              { icon: '❌', label: '未達成' },
+              { icon: '🏆', label: 'スタンプ' },
+            ].map((item, index) => (
+              <View key={index} style={styles.tab}>
+                <View style={styles.tabIconWrapper}>
+                  <Text style={styles.icon}>{item.icon}</Text>
+                </View>
+                <Text style={styles.tabLabel}>{item.label}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
 
-      {/* ヘッダー */}
-      <View style={styles.topBar}>
-        <View style={styles.topBarContent}>
-          <Image source={require('../assets/top0.png')} style={styles.iconLeft} />
-          <Text style={styles.topTitle}>クエスト & スタンプ</Text>
-        </View>
-      </View>
-
-      {/* 進行状況 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>進行状況</Text>
-        <Text style={styles.sectionSubtitle}>達成率</Text>
-        <View style={styles.metricsRow}>
-          {[
-            { label: '総クエスト数', data: '20' },
-            { label: '達成クエスト数', data: '15', change: '+5' },
-            { label: '達成率', data: '75%' },
-          ].map((item, index) => (
-            <View key={index} style={styles.metricBox}>
-              <Text style={styles.metricLabel}>{item.label}</Text>
-              <Text style={styles.metricData}>{item.data}</Text>
-              {item.change && <Text style={styles.metricChange}>{item.change}</Text>}
+          {/* ヘッダー */}
+          <View style={styles.topBar}>
+            <View style={styles.topBarContent}>
+              <Image source={require('../assets/top0.png')} style={styles.iconLeft} />
+              <Text style={styles.topTitle}>クエスト & スタンプ</Text>
             </View>
+          </View>
+
+          {/* 進行状況 */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>進行状況</Text>
+            <Text style={styles.sectionSubtitle}>達成率</Text>
+            <View style={styles.metricsRow}>
+              {[
+                { label: '総クエスト数', data: '20' },
+                { label: '達成クエスト数', data: '15', change: '+5' },
+                { label: '達成率', data: '75%' },
+              ].map((item, index) => (
+                <View key={index} style={styles.metricBox}>
+                  <Text style={styles.metricLabel}>{item.label}</Text>
+                  <Text style={styles.metricData}>{item.data}</Text>
+                  {item.change && <Text style={styles.metricChange}>{item.change}</Text>}
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* クエスト一覧 */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>クエスト一覧</Text>
+            <Text style={styles.sectionSubtitle}>達成済み</Text>
+            {[
+              { title: 'クエスト1', status: '✅', date: '2023/09/15' },
+              { title: 'クエスト2', status: '✅', date: '2023/09/20' },
+              { title: 'クエスト3', status: '❌', date: '未達成' },
+            ].map((item, index) => (
+              <View key={index} style={styles.questItem}>
+                <View style={styles.questIconWrapper}>
+                  <Text style={styles.questIcon}>{item.status}</Text>
+                </View>
+                <View style={styles.questTextWrapper}>
+                  <Text style={styles.questTitle}>{item.title}</Text>
+                  <Text style={styles.questDate}>{item.date}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* スタンプ一覧 */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>デジタルスタンプ一覧</Text>
+            <View style={styles.stampRow}>
+              {[
+                { title: 'スタンプ1', tag: '特別', name: 'スタンプA', date: '2023/09/16' },
+                { title: 'スタンプ2', tag: 'レア', name: 'スタンプB', date: '2023/09/22' },
+                { title: 'スタンプ3', tag: '通常', name: 'スタンプC', date: '2023/10/10' },
+              ].map((item, index) => (
+                <View key={index} style={styles.stampCard}>
+                  <View style={styles.stampImage}>
+                    <Text style={styles.stampTitle}>{item.title}</Text>
+                    <View style={styles.stampTag}><Text>{item.tag}</Text></View>
+                  </View>
+                  <View style={styles.stampTextContent}>
+                    <Text>{item.name}</Text>
+                    <Text style={styles.stampDate}>獲得日: {item.date}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+
+        {/* 統一ボトムナビ（画面下に固定） */}
+        <View style={styles.bottomNav}>
+          {navTabs.map((tab, i) => (
+            <TouchableOpacity
+              key={i}
+              onPress={() => {
+                if (tab.title === "ホーム") navigation.navigate("Home");
+                else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
+                else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
+                else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
+                else if (tab.title === "設定") navigation.navigate("SettingScreen");
+              }}
+              style={styles.navItem}
+            >
+              <Text style={styles.icon}>{tab.icon}</Text>
+              <Text style={styles.navLabel}>{tab.title}</Text>
+            </TouchableOpacity>
           ))}
         </View>
       </View>
-
-      {/* クエスト一覧 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>クエスト一覧</Text>
-        <Text style={styles.sectionSubtitle}>達成済み</Text>
-        {[
-          { title: 'クエスト1', status: '✅', date: '2023/09/15' },
-          { title: 'クエスト2', status: '✅', date: '2023/09/20' },
-          { title: 'クエスト3', status: '❌', date: '未達成' },
-        ].map((item, index) => (
-          <View key={index} style={styles.questItem}>
-            <View style={styles.questIconWrapper}>
-              <Text style={styles.questIcon}>{item.status}</Text>
-            </View>
-            <View style={styles.questTextWrapper}>
-              <Text style={styles.questTitle}>{item.title}</Text>
-              <Text style={styles.questDate}>{item.date}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      {/* スタンプ一覧 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>デジタルスタンプ一覧</Text>
-        <View style={styles.stampRow}>
-          {[
-            { title: 'スタンプ1', tag: '特別', name: 'スタンプA', date: '2023/09/16' },
-            { title: 'スタンプ2', tag: 'レア', name: 'スタンプB', date: '2023/09/22' },
-            { title: 'スタンプ3', tag: '通常', name: 'スタンプC', date: '2023/10/10' },
-          ].map((item, index) => (
-            <View key={index} style={styles.stampCard}>
-              <View style={styles.stampImage}>
-                <Text style={styles.stampTitle}>{item.title}</Text>
-                <View style={styles.stampTag}><Text>{item.tag}</Text></View>
-              </View>
-              <View style={styles.stampTextContent}>
-                <Text>{item.name}</Text>
-                <Text style={styles.stampDate}>獲得日: {item.date}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* ナビゲーションバー */}
-      <View style={styles.bottomNav}>
-        {[
-          { icon: '🏡', label: 'ホーム' },
-          { icon: '📚', label: 'クエスト' },
-          { icon: '⭐️', label: 'スタンプ' },
-          { icon: '⚙️', label: '設定' },
-        ].map((item, index) => (
-          <View key={index} style={styles.navItem}>
-            <Text style={styles.icon}>{item.icon}</Text>
-            <Text style={styles.navLabel}>{item.label}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    </SafeAreaView>
   );
 }
 
+const navTabs = [
+  { icon: "🏠", title: "ホーム" },
+  { icon: "❤️", title: "お気に入り" },
+  { icon: "🗺️", title: "マップ" },
+  { icon: "🧭", title: "クエスト" },
+  { icon: "⚙️", title: "設定" },
+];
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', paddingBottom: 100 },
+  safeArea: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#fff' },
   tabGroup: { flexDirection: 'row', padding: 12, gap: 8 },
   tab: { flex: 1, alignItems: 'center', padding: 4, borderRadius: 6, borderWidth: 1, borderColor: '#ccc' },
   tabIconWrapper: { backgroundColor: '#eee', borderRadius: 24, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
@@ -141,7 +159,15 @@ const styles = StyleSheet.create({
   stampTag: { backgroundColor: '#ddd', padding: 4, position: 'absolute', top: 0, left: 0 },
   stampTextContent: { padding: 8 },
   stampDate: { fontSize: 12, color: '#666' },
-  bottomNav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#ccc' },
+  bottomNav: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 1 : 24,
+    borderTopWidth: 1,
+    borderTopColor: '#ccc',
+    backgroundColor: '#fff',
+  },
   navItem: { alignItems: 'center' },
-  navLabel: { fontSize: 10 }
+  navLabel: { fontSize: 10, marginTop: 4 },
 });

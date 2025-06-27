@@ -1,28 +1,42 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
-  View, Text, Image, ScrollView, TouchableOpacity,
-  StyleSheet, TextInput, ActivityIndicator
+  View,
+  Text,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  TextInput,
+  ActivityIndicator,
 } from "react-native";
 import { API_BASE_URL } from "@env";
-import { useNavigation } from "@react-navigation/native";
-import { UserContext } from "../context/UserContext"; // ← 追加
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { UserContext } from "../context/UserContext";
 
 export default function LocationListScreen() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation();
-  const { user } = useContext(UserContext); // ← ユーザーID取得
+  const { user } = useContext(UserContext);
+  const route = useRoute();
 
-  const handleSearch = async () => {
-    if (!query) return;
+  useEffect(() => {
+    if (route.params?.keyword) {
+      setQuery(route.params.keyword);
+      handleSearch(route.params.keyword);
+    }
+  }, [route.params]);
+
+  const handleSearch = async (searchText = query) => {
+    if (!searchText) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(query)}`);
+      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(searchText)}`);
       const data = await res.json();
       setResults(data);
     } catch (err) {
-      console.error('検索失敗:', err);
+      console.error("検索失敗:", err);
     }
     setLoading(false);
   };
@@ -30,8 +44,8 @@ export default function LocationListScreen() {
   const handleMoviePress = async (movie) => {
     try {
       await fetch(`${API_BASE_URL}/api/saveSpot`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: user.user_id,
           title: movie.title,
@@ -43,19 +57,17 @@ export default function LocationListScreen() {
       console.error("保存失敗:", error);
     }
 
-    navigation.navigate('SpotInformation', { movie });
+    navigation.navigate("SpotInformation", { movie });
   };
 
   return (
     <ScrollView style={styles.container}>
-      {/* Top Bar */}
       <View style={styles.topBar}>
         <View style={styles.topContent}>
           <Text style={styles.title}>映画検索</Text>
         </View>
       </View>
 
-      {/* Keyword Input */}
       <View style={styles.section}>
         <Text style={styles.title2}>キーワード検索</Text>
         <View style={styles.textField}>
@@ -63,30 +75,28 @@ export default function LocationListScreen() {
             placeholder="映画やアニメのタイトルを入力"
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={handleSearch}
+            onSubmitEditing={() => handleSearch()}
             style={{ height: 40 }}
           />
         </View>
         <Text style={styles.info}>例: 君の名は</Text>
       </View>
 
-      {/* Movie Results */}
       <View style={styles.section}>
         {loading ? (
           <ActivityIndicator size="large" />
         ) : (
           results.map((movie, idx) => (
-            <TouchableOpacity
-              key={idx}
-              onPress={() => handleMoviePress(movie)} // ← 修正ポイント
-            >
+            <TouchableOpacity key={idx} onPress={() => handleMoviePress(movie)}>
               <View style={styles.card}>
                 <View style={styles.imageContainer}>
                   <Image
                     source={{ uri: `https://image.tmdb.org/t/p/w500${movie.poster_path}` }}
                     style={{ width: "100%", height: 164 }}
                   />
-                  <View style={styles.tag}><Text style={styles.tagText}>{movie.title}</Text></View>
+                  <View style={styles.tag}>
+                    <Text style={styles.tagText}>{movie.title}</Text>
+                  </View>
                 </View>
                 <View style={styles.textContent}>
                   <Text style={styles.subtitle}>{movie.release_date}</Text>
@@ -96,36 +106,49 @@ export default function LocationListScreen() {
           ))
         )}
       </View>
-
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { backgroundColor: "#fff" },
-  topBar: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 4, backgroundColor: "#fff" },
-  topImage: { height: 24, width: "100%" },
+  topBar: {
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    backgroundColor: "#fff",
+  },
   topContent: { flexDirection: "row", alignItems: "center", padding: 12 },
-  icon: { width: 24, height: 24, marginRight: 8 },
   title: { fontSize: 20, fontWeight: "500" },
   section: { padding: 12 },
   title2: { fontSize: 14, fontWeight: "500", marginBottom: 4 },
-  textField: { borderWidth: 1, borderColor: "#ccc", padding: 8, borderRadius: 6 },
+  textField: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    padding: 8,
+    borderRadius: 6,
+  },
   info: { fontSize: 12, color: "#888", marginTop: 4 },
-  row: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  chip: { backgroundColor: "#eee", padding: 8, borderRadius: 6, marginRight: 8 },
-  text2: { fontSize: 14 },
-  title3: { fontSize: 18, fontWeight: "500", marginBottom: 8 },
-  areaChip: { borderColor: "#ccc", borderWidth: 1, padding: 12, borderRadius: 6, marginRight: 8 },
-  card: { borderWidth: 1, borderColor: "#ccc", borderRadius: 6, marginBottom: 12 },
-  imageContainer: { height: 164, backgroundColor: "#eee", justifyContent: "center" },
-  tag: { position: "absolute", top: 0, left: 0, backgroundColor: "#eee", padding: 4, borderTopLeftRadius: 6 },
+  card: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    marginBottom: 12,
+  },
+  imageContainer: {
+    height: 164,
+    backgroundColor: "#eee",
+    justifyContent: "center",
+  },
+  tag: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    backgroundColor: "#eee",
+    padding: 4,
+    borderTopLeftRadius: 6,
+  },
   tagText: { fontSize: 12, fontWeight: "500" },
   textContent: { padding: 8 },
   subtitle: { fontSize: 16, fontWeight: "500" },
-  buttonSection: { padding: 12 },
-  secondaryButton: { borderColor: "#000", borderWidth: 1, padding: 12, borderRadius: 8, marginBottom: 8 },
-  secondaryText: { fontSize: 16 },
-  primaryButton: { backgroundColor: "#000", padding: 12, borderRadius: 8 },
-  primaryText: { fontSize: 16, color: "#fff" },
 });
