@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  SafeAreaView,
   View,
   Text,
   TextInput,
@@ -7,59 +8,74 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Platform,
 } from 'react-native';
 
-export default function SpotMapScreen( { navigation } ) {
+export default function SpotMapScreen({ navigation }) {
   return (
-    <View style={styles.container}>
-      {/* トップバー */}
-      <View style={styles.topBar}>
-        <View style={styles.topContent}>
-          <Image source={require('../assets/top0.png')} style={styles.icon} />
-          <Text style={styles.topTitle}>周辺スポットマップ</Text>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* カテゴリ絞り込み */}
-        <Text style={styles.sectionTitle}>カテゴリで絞り込み</Text>
-        <View style={styles.row}>
-          <CategoryChip emoji="🍽️" label="レストラン" />
-          <CategoryChip emoji="🏞️" label="公園" />
-        </View>
-        <View style={styles.row}>
-          <CategoryChip emoji="🛍️" label="ショッピング" />
-          <CategoryChip emoji="🏨" label="ホテル" />
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        {/* トップバー */}
+        <View style={styles.topBar}>
+          <View style={styles.topContent}>
+            <Image source={require('../assets/top0.png')} style={styles.icon} />
+            <Text style={styles.topTitle}>周辺スポットマップ</Text>
+          </View>
         </View>
 
-        {/* 検索欄 */}
-        <Text style={styles.inputLabel}>検索</Text>
-        <TextInput style={styles.inputBox} placeholder="検索キーワードを入力" />
-        <Text style={styles.infoText}>周辺スポットを検索</Text>
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {/* カテゴリ絞り込み */}
+          <Text style={styles.sectionTitle}>カテゴリで絞り込み</Text>
+          <View style={styles.row}>
+            <CategoryChip emoji="🍽️" label="レストラン" />
+            <CategoryChip emoji="🏞️" label="公園" />
+          </View>
+          <View style={styles.row}>
+            <CategoryChip emoji="🛍️" label="ショッピング" />
+            <CategoryChip emoji="🏨" label="ホテル" />
+          </View>
 
-        {/* 地図セクション */}
-        <View style={styles.mapSection}>
-          <Image source={require('../assets/top0.png')} style={styles.mapImage} />
-          <Text style={styles.mapText}>現在地と周辺のスポットを地図上で表示します。</Text>
-        </View>
+          {/* 検索欄 */}
+          <Text style={styles.inputLabel}>検索</Text>
+          <TextInput style={styles.inputBox} placeholder="検索キーワードを入力" />
+          <Text style={styles.infoText}>周辺スポットを検索</Text>
 
-        {/* おすすめスポット */}
-        <Text style={styles.sectionTitle}>おすすめスポット</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <SpotCard title="美味しい寿司" tag="日本料理" name="寿司屋" rating="★★★★☆" />
-          <SpotCard title="美しい風景" tag="公園" name="中央公園" rating="開放時間: 6:00-18:00" />
-          <SpotCard title="おしゃれな店内" tag="ショッピング" name="ショッピングモール" rating="★★★★" />
+          {/* 地図セクション */}
+          <View style={styles.mapSection}>
+            <Image source={require('../assets/top0.png')} style={styles.mapImage} />
+            <Text style={styles.mapText}>現在地と周辺のスポットを地図上で表示します。</Text>
+          </View>
+
+          {/* おすすめスポット */}
+          <Text style={styles.sectionTitle}>おすすめスポット</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <SpotCard title="美味しい寿司" tag="日本料理" name="寿司屋" rating="★★★★☆" />
+            <SpotCard title="美しい風景" tag="公園" name="中央公園" rating="開放時間: 6:00-18:00" />
+            <SpotCard title="おしゃれな店内" tag="ショッピング" name="ショッピングモール" rating="★★★★" />
+          </ScrollView>
         </ScrollView>
-      </ScrollView>
 
-      {/* ボトムナビ */}
-      <View style={styles.bottomNav}>
-        <BottomTab icon="🏠" label="ホーム" />
-        <BottomTab icon="🗺️" label="マップ" />
-        <BottomTab icon="❤️" label="お気に入り" />
-        <BottomTab icon="👤" label="プロフィール" />
+        {/* ボトムナビ */}
+        <View style={styles.bottomNav}>
+          {navTabs.map((tab, i) => (
+            <TouchableOpacity
+              key={i}
+              onPress={() => {
+                if (tab.title === "ホーム") navigation.navigate("Home");
+                else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
+                else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
+                else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
+                else if (tab.title === "設定") navigation.navigate("SettingScreen");
+              }}
+              style={styles.tab}
+            >
+              <Text style={styles.tabIcon}>{tab.icon}</Text>
+              <Text style={styles.tabLabel}>{tab.title}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -87,32 +103,33 @@ function SpotCard({ title, tag, name, rating }) {
   );
 }
 
-// ボトムタブ
-function BottomTab({ icon, label }) {
-  return (
-    <View style={styles.tab}>
-      <Text style={styles.tabIcon}>{icon}</Text>
-      <Text style={styles.tabLabel}>{label}</Text>
-    </View>
-  );
-}
+// ナビゲーションタブ定義
+const navTabs = [
+  { icon: "🏠", title: "ホーム" },
+  { icon: "❤️", title: "お気に入り" },
+  { icon: "🗺️", title: "マップ" },
+  { icon: "🧭", title: "クエスト" },
+  { icon: "⚙️", title: "設定" },
+];
 
 // スタイル定義
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingTop: Platform.OS === 'android' ? 30 : 0,
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff',
   },
   scroll: {
     padding: 12,
+    paddingBottom: 80, // 下のナビと被らないように調整
   },
   topBar: {
     backgroundColor: '#fff',
     elevation: 4,
-  },
-  topImage: {
-    height: 24,
-    width: '100%',
   },
   topContent: {
     flexDirection: 'row',
@@ -222,9 +239,11 @@ const styles = StyleSheet.create({
   bottomNav: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 12,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 1 : 8, // iPhone対応
     borderTopWidth: 1,
     borderColor: '#eee',
+    backgroundColor: '#fff',
   },
   tab: {
     alignItems: 'center',
@@ -234,5 +253,6 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 12,
+    marginTop: 4,
   },
 });
