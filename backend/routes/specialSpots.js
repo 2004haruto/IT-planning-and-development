@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const { OpenAI } = require('openai');  // ✅ v4対応
+const { OpenAI } = require('openai');
 require('dotenv').config();
 
 // 環境変数チェック
@@ -9,12 +9,12 @@ if (!process.env.OPENAI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
   throw new Error('❌ .env に OPENAI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
 }
 
-// ✅ OpenAI 初期化（v4 では Configuration 不要）
+// ✅ OpenAI 初期化（v4対応）
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-// Unsplash API で画像検索
+// Unsplash API 画像検索
 async function searchUnsplash(query) {
   const url = 'https://api.unsplash.com/search/photos';
   try {
@@ -64,7 +64,7 @@ router.post('/', async (req, res) => {
 
   try {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4',
+      model: 'gpt-3.5-turbo',
       messages: [
         { role: 'user', content: prompt },
       ],
@@ -73,18 +73,30 @@ router.post('/', async (req, res) => {
 
     const text = completion.choices[0].message.content;
 
-    // コードブロックからJSON抽出
+    // GPTからの出力からJSON抽出
     const match = text.match(/```(?:json)?\n([\s\S]*?)```/);
     const jsonText = match ? match[1] : text;
-    const parsed = JSON.parse(jsonText);
+    const rawParsed = JSON.parse(jsonText);
 
-    for (const spot of parsed) {
-      const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
-      const imageUrl = await searchUnsplash(query);
-      spot.image_url = imageUrl;
-    }
+    // 🔄 フロントに合わせて整形
+    const formatted = await Promise.all(
+  rawParsed.map(async (spot) => {
+    const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
+    const image_url = await searchUnsplash(query);
+    return {
+      title: spot.title,
+      scene: spot.scene,
+      place: {
+        prefecture: spot.place.prefecture,
+        city: spot.place.city
+      },
+      image_url,
+    };
+  })
+);
 
-    res.json({ spots: parsed });
+
+    res.json({ spots: formatted });
   } catch (error) {
     console.error('❌ OpenAI API error:', error.message);
     res.status(500).json({

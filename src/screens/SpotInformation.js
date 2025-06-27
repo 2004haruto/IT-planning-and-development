@@ -2,12 +2,12 @@ import React from "react";
 import { useRoute } from "@react-navigation/native";
 import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
 
-export default function LocationSpotScreen( { navigation } ) {
+export default function LocationSpotScreen({ navigation }) {
   const route = useRoute();
-  const { movie } = route.params || {};
+  const { movie, specialSpots } = route.params || {};
 
   return (
-    
+
     <View style={styles.container}>
       <ScrollView style={styles.scrollArea}>
         {/* トップバー */}
@@ -42,58 +42,96 @@ export default function LocationSpotScreen( { navigation } ) {
           </View>
         </View>
 
-        {/* みんなの投稿 */}
-        <View style={styles.section}>
-          <View style={styles.sectionTitle}>
-            <Text style={styles.sectionTitleMain}>みんなの投稿</Text>
-          </View>
-          <View style={styles.post}>
-            <View style={styles.postUser}>
-              <View style={styles.postAvatarContainer}>
-                <View style={styles.postAvatar} />
-                <View style={styles.postUserText}>
-                  <Text style={styles.postUserName}>ユーザーC</Text>
-                  <Text style={styles.postUserSub}>5分前, アニメ聖地1</Text>
+        {specialSpots.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
+            <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
+
+            {specialSpots.map((spot, index) => (
+              <View key={index} style={styles.spotCard}>
+                <View style={styles.imageContainer}>
+                  {spot.image_url ? (
+                    <Image
+                      source={{ uri: spot.image_url }}
+                      style={styles.spotImagePlaceholder}
+                    />
+                  ) : (
+                    <View style={styles.spotImagePlaceholder} />
+                  )}
+                </View>
+                <View style={styles.articleContent}>
+                  <Text style={styles.articleTitle}>{spot.title || `スポット${index + 1}`}</Text>
+                  <Text style={styles.articleSubtitle}>{spot.scene || 'シーン情報なし'}</Text>
+                  <Text style={styles.articleSubtitle}>
+                    {spot.place
+                      ? `${spot.place.prefecture || '都道府県不明'} / ${spot.place.city || '市区町村不明'}`
+                      : '場所情報なし'}
+                  </Text>
                 </View>
               </View>
-              <TouchableOpacity style={styles.iconButton}>
-                <Text style={styles.iconButtonText}>•••</Text>
+            ))}
+          </View>
+        )}
+
+
+        {/* みんなの投稿 */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.section}>
+            <View style={styles.sectionTitle}>
+              <Text style={styles.sectionTitleMain}>みんなの投稿</Text>
+            </View>
+
+            <View style={styles.post}>
+              <View style={styles.postUser}>
+                <View style={styles.postAvatarContainer}>
+                  <View style={styles.postAvatar} />
+                  <View style={styles.postUserText}>
+                    <Text style={styles.postUserName}>ユーザーC</Text>
+                    <Text style={styles.postUserSub}>5分前, アニメ聖地1</Text>
+                  </View>
+                </View>
+                <TouchableOpacity style={styles.iconButton}>
+                  <Text style={styles.iconButtonText}>•••</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.postImageContainer}>
+                <View style={styles.postImage}>
+                  <Text style={styles.postImageTitle}>楽しい体験</Text>
+                  <View style={styles.pagination}>
+                    <View style={styles.pageDot} />
+                    <View style={styles.pageDot} />
+                    <View style={styles.pageDot} />
+                    <View style={styles.pageDot} />
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.postTextContent}>
+                <Text style={styles.postTitle}>最高でした！</Text>
+                <View style={styles.labelGroup}>
+                  <View style={styles.label}>
+                    <Text style={styles.labelText}>アニメ</Text>
+                  </View>
+                  <View style={[styles.label, styles.labelSecondary]}>
+                    <Text style={styles.labelText}>体験</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* ▶ レビューを書くボタンを追加 */}
+            <View style={styles.sectionTitleRow}>
+              <TouchableOpacity
+                style={styles.reviewButton}
+                onPress={() => navigation.navigate("ReviewPostScreen")}
+              >
+                <Text style={styles.reviewButtonText}>レビューを書く</Text>
               </TouchableOpacity>
             </View>
-            <View style={styles.postImageContainer}>
-              <View style={styles.postImage}>
-                <Text style={styles.postImageTitle}>楽しい体験</Text>
-                <View style={styles.pagination}>
-                  <View style={styles.pageDot} />
-                  <View style={styles.pageDot} />
-                  <View style={styles.pageDot} />
-                  <View style={styles.pageDot} />
-                </View>
-              </View>
-            </View>
-            <View style={styles.postTextContent}>
-              <Text style={styles.postTitle}>最高でした！</Text>
-              <View style={styles.labelGroup}>
-                <View style={styles.label}>
-                  <Text style={styles.labelText}>アニメ</Text>
-                </View>
-                <View style={[styles.label, styles.labelSecondary]}>
-                  <Text style={styles.labelText}>体験</Text>
-                </View>
-              </View>
-            </View>
           </View>
-        </View>
+        </ScrollView>
 
-        {/* 年代で絞り込み & ユーザーレビュー */}
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
-            <TouchableOpacity style={styles.reviewButton} onPress={() => navigation.navigate("ReviewPostScreen")}>
-              <Text style={styles.reviewButtonText}>レビューを書く</Text>
-              <Image source={require("../assets/top0.png")} style={styles.reviewIcon} />
-            </TouchableOpacity>
-          </View>
-        </View>
 
         {/* 周辺のおすすめスポット */}
         <View style={styles.section}>
@@ -223,11 +261,18 @@ const styles = StyleSheet.create({
 
   // セクションタイトル
   section: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomColor: "#eee",
-    borderBottomWidth: 1,
+    backgroundColor: "#fefefe",
+    borderRadius: 8,
+    padding: 16,
+    marginHorizontal: 12,
+    marginVertical: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+    elevation: 2,
   },
+
   sectionTitle: {
     marginBottom: 8,
   },
@@ -252,6 +297,23 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginRight: 12,
   },
+  spotCard: {
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    padding: 12,
+    marginVertical: 8,
+    marginHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: "#eee",
+  },
+
   spotImagePlaceholder: {
     flex: 1,
     backgroundColor: "#bbb",
@@ -517,10 +579,18 @@ const styles = StyleSheet.create({
 
   // 周辺おすすめスポット
   recommendItem: {
+    backgroundColor: "#fafafa",
+    borderRadius: 12,
+    padding: 12,
+    marginVertical: 6,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
   },
+
   recommendIconBox: {
     width: 36,
     height: 36,
