@@ -26,37 +26,42 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // 投稿登録API（画像ファイル＋画像URL両対応、保存処理はpost.jsに丸投げ）
-app.post('/posts', upload.array('photos', 10), async (req, res) => {
-  try {
-    const { user_id, spot_id, content, score } = req.body;
-    let images = [];
-
-    if (req.body.images) {
-      images = typeof req.body.images === 'string'
-        ? JSON.parse(req.body.images)
-        : req.body.images;
-    }
-    // addPostで画像保存やDB登録を全部処理
-    const id = await addPost(user_id, spot_id, content, score, images, req.files);
-    res.json({ content_id: id });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: e.message });
+app.post('/posts', upload.array('photos', 10), (req, res) => {
+  const { user_id, spot_id, content, score, latitude, longitude } = req.body;
+  let images = [];
+  if (req.body.images) {
+    images = typeof req.body.images === 'string'
+      ? JSON.parse(req.body.images)
+      : req.body.images;
   }
+  require('./post').addPost(
+    user_id,
+    spot_id,
+    content,
+    score,
+    images,
+    req.files,
+    latitude,
+    longitude,
+    (err, content_id) => {
+      if (err) return res.status(400).json({ error: err.message });
+      res.json({ content_id });
+    }
+  );
 });
+
 
 // 静的ファイル公開（uploads/配下の画像を公開）
 app.use('/uploads', express.static(uploadDir));
 
 // 口コミ取得API
-app.get('/posts/:spot_id', async (req, res) => {
-  try {
-    const posts = await getPostsBySpot(req.params.spot_id);
+app.get('/posts/:spot_id', (req, res) => {
+  require('./post').getPostsBySpot(req.params.spot_id, (err, posts) => {
+    if (err) return res.status(500).json({ error: err.message });
     res.json(posts);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
+  });
 });
+
 
 // 巡礼履歴 登録API
 app.post('/history', async (req, res) => {
