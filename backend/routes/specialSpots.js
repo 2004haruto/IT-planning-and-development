@@ -1,20 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const { OpenAI } = require('openai');  // ✅ v4対応
 require('dotenv').config();
 
-// 環境変数チェック
-if (!process.env.OPENAI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
-  throw new Error('❌ .env に OPENAI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
+// ✅ 環境変数チェック
+if (!process.env.GEMINI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
+  throw new Error('❌ .env に GEMINI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
 }
 
-// ✅ OpenAI 初期化（v4 では Configuration 不要）
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-// Unsplash API で画像検索
+// ✅ Unsplash API 画像検索関数
 async function searchUnsplash(query) {
   const url = 'https://api.unsplash.com/search/photos';
   try {
@@ -40,7 +34,36 @@ async function searchUnsplash(query) {
   }
 }
 
-// POST /special_spots
+// ✅ Gemini API リクエスト関数
+async function fetchFromGemini(prompt) {
+  try {
+    const geminiRes = await axios.post(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent',
+      {
+        contents: [{ parts: [{ text: prompt }] }],
+      },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        params: { key: process.env.GEMINI_API_KEY },
+      }
+    );
+
+    const candidates = geminiRes.data.candidates;
+    if (candidates?.[0]?.content?.parts?.[0]?.text) {
+      return candidates[0].content.parts[0].text;
+    } else {
+      throw new Error('Geminiの出力が不正です');
+    }
+  } catch (err) {
+    console.error('❌ Gemini API error:', err.message);
+    throw err;
+  }
+}
+
+// 🔧 OpenAI関連（コメントアウト）
+// const { OpenAI } = require('openai');
+// const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
 router.post('/', async (req, res) => {
   const user_interest = req.body.user_interest?.trim() || '人気の映画・アニメ';
 
@@ -63,30 +86,33 @@ router.post('/', async (req, res) => {
 `;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4',
-      messages: [
-        { role: 'user', content: prompt },
-      ],
-      temperature: 0.7,
-    });
+    // ✅ Gemini APIを使って生成
+    const text = await fetchFromGemini(prompt);
 
-    const text = completion.choices[0].message.content;
-
-    // コードブロックからJSON抽出
+    // JSON抽出
     const match = text.match(/```(?:json)?\n([\s\S]*?)```/);
     const jsonText = match ? match[1] : text;
-    const parsed = JSON.parse(jsonText);
+    const rawParsed = JSON.parse(jsonText);
 
-    for (const spot of parsed) {
-      const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
-      const imageUrl = await searchUnsplash(query);
-      spot.image_url = imageUrl;
-    }
+    const formatted = await Promise.all(
+      rawParsed.map(async (spot) => {
+        const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
+        const image_url = await searchUnsplash(query);
+        return {
+          title: spot.title,
+          scene: spot.scene,
+          place: {
+            prefecture: spot.place.prefecture,
+            city: spot.place.city
+          },
+          image_url,
+        };
+      })
+    );
 
-    res.json({ spots: parsed });
+    res.json({ specialSpots: formatted });
   } catch (error) {
-    console.error('❌ OpenAI API error:', error.message);
+    console.error('❌ Gemini処理エラー:', error.message);
     res.status(500).json({
       error: 'AI出力の解析に失敗しました',
       detail: error.message,
