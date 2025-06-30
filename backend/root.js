@@ -1,88 +1,54 @@
 const express = require('express');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
-const { addPost, getPostsBySpot } = require('./post');
-const { addHistory, getHistoryByUser } = require('./history');
+const router = express.Router();
+const { Configuration, OpenAIApi } = require('openai');
+require('dotenv').config();
 
+const configuration = new Configuration({
+  apiKey: process.env.OPENAI_API_KEY, // ← OpenAIのAPIキーを使う
+});
+const openai = new OpenAIApi(configuration);
 
-const app = express();
-app.use(express.json());
-
-// アップロード先ディレクトリ（なければ作成）
-const uploadDir = path.join('/app', 'uploads');
-console.log('uploadsパス:', uploadDir);
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const basename = path.basename(file.originalname, ext);
-    const unique = `${basename}_${Date.now()}${ext}`;
-    cb(null, unique);
+router.post('/generate-quests', async (req, res) => {
+  const { movieTitle } = req.body;
+  if (!movieTitle) {
+    return res.status(400).json({ error: 'movieTitle is required' });
   }
-});
-const upload = multer({ storage });
 
-// 投稿登録API（画像ファイル＋画像URL両対応、保存処理はpost.jsに丸投げ）
-app.post('/posts', upload.array('photos', 10), (req, res) => {
-  const { user_id, spot_id, content, score, latitude, longitude } = req.body;
-  let images = [];
-  if (req.body.images) {
-    images = typeof req.body.images === 'string'
-      ? JSON.parse(req.body.images)
-      : req.body.images;
-  }
-  require('./post').addPost(
-    user_id,
-    spot_id,
-    content,
-    score,
-    images,
-    req.files,
-    latitude,
-    longitude,
-    (err, content_id) => {
-      if (err) return res.status(400).json({ error: err.message });
-      res.json({ content_id });
-    }
-  );
-});
-
-
-// 静的ファイル公開（uploads/配下の画像を公開）
-app.use('/uploads', express.static(uploadDir));
-
-// 口コミ取得API
-app.get('/posts/:spot_id', (req, res) => {
-  require('./post').getPostsBySpot(req.params.spot_id, (err, posts) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json(posts);
-  });
-});
-
-
-// 巡礼履歴 登録API
-app.post('/history', async (req, res) => {
-  const { user_id, creations_id, spot_id } = req.body;
   try {
-    const history_id = await addHistory(user_id, creations_id, spot_id);
-    res.json({ history_id });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
+    const prompt = `
+以下の形式で、映画「${movieTitle}」の聖地巡礼アプリ用クエストを3つ作成してください。
+内容は日本語で、JSON形式で返してください。出力以外の余計な文は含めないでください。
+
+[
+  {
+    "title": "クエストのタイトル",
+    "description": "そのクエストの内容（ユーザーがすること）",
+    "condition": "クエスト達成条件",
+    "reward": "報酬内容（例：スタンプ3個）"
+  },
+  ...
+]
+`;
+
+    const completion = await openai.createChatCompletion({
+      model: 'gpt-3.5-turbo', // or 'gpt-4'
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+    });
+
+    const responseText = completion.data.choices[0].message.content.trim();
+
+    // JSONパース処理
+    const jsonStart = responseText.indexOf('[');
+    const jsonEnd = responseText.lastIndexOf(']');
+    const jsonText = responseText.substring(jsonStart, jsonEnd + 1);
+    const quests = JSON.parse(jsonText);
+
+    res.json({ quests });
+  } catch (err) {
+    console.error('❌ クエスト生成エラー:', err);
+    res.status(500).json({ error: 'クエスト生成に失敗しました' });
   }
 });
 
-// 巡礼履歴 取得API（特定ユーザー）
-app.get('/history/:user_id', async (req, res) => {
-  try {
-    const rows = await getHistoryByUser(req.params.user_id);
-    res.json(rows);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-module.exports = app;
-
+module.exports = router;

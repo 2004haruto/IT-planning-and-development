@@ -3,6 +3,7 @@ require('dotenv').config(); // ← 環境変数を最初に読み込む
 const express = require('express');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
+const questGenerator = require('./routes/questGenerator');
 // const rootApp = require('./root');
 
 
@@ -156,3 +157,4 @@ app.use('/', spotsRoute);
 const placesRoutes = require("./routes/places");
 app.use("/places", placesRoutes);
 
+app.use('/generate-quests', questGenerator);
