@@ -62,8 +62,8 @@ async function fetchFromGemini(prompt) {
 }
 
 // 🔧 OpenAI関連（コメントアウト）
-// const { OpenAI } = require('openai');
-// const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const { OpenAI } = require('openai');
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 router.post('/', async (req, res) => {
   const user_interest = req.body.user_interest?.trim() || '人気の映画・アニメ';
