@@ -147,3 +147,12 @@ app.post('/api/saveSpot', (req, res) => {
 // 🔽 追加
 const specialSpotRoutes = require('./routes/specialSpots');
 app.use('/special_spots', specialSpotRoutes);
+
+
+const spotsRoute = require('./routes/spot');
+app.use('/', spotsRoute);
+
+// app.js または server.js
+const placesRoutes = require("./routes/places");
+app.use("/places", placesRoutes);
+

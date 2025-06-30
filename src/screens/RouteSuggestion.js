@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
     View,
     Text,
@@ -6,56 +6,95 @@ import {
     ScrollView,
     TouchableOpacity,
     StyleSheet,
+    FlatList,
 } from "react-native";
+import { API_BASE_URL } from "@env";
 
-export default function RouteSuggestionScreen( { navigation } ) {
+export default function RouteSuggestionScreen({ navigation }) {
+    const [query, setQuery] = useState("");
+    const [predictions, setPredictions] = useState([]);
+
+    useEffect(() => {
+        const fetchPredictions = async () => {
+            if (!query) return setPredictions([]);
+            try {
+                const res = await fetch(`${API_BASE_URL}/places?input=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                setPredictions(data);
+            } catch (err) {
+                console.warn("予測取得エラー:", err);
+            }
+        };
+        const timeoutId = setTimeout(fetchPredictions, 300); // 入力に対して遅延
+        return () => clearTimeout(timeoutId);
+    }, [query]);
+
     return (
-    <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-        <Text style={styles.title}>AIによるルート提案</Text>
-        <View style={styles.icons}>
-            <Text style={styles.icon}>🔍</Text>
-            <Text style={styles.icon}>🤍</Text>
-        </View>
-        </View>
-
-        {/* 出発地選択 */}
-        <Text style={styles.label}>出発地 / エリアを選択</Text>
-        <TextInput
-        style={styles.input}
-        placeholder="出発地を入力..."
-        placeholderTextColor="#888"
-        />
-
-        {/* 検索ボタン */}
-        <TouchableOpacity style={styles.searchButton} onPress={() => navigation.navigate('RouteGuideScreen')}>
-        <Text style={styles.searchButtonText}>検索</Text>
-        </TouchableOpacity>
-
-        {/* カードリスト */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {[...Array(3)].map((_, index) => (
-            <View key={index} style={styles.card}>
-            <View style={styles.thumbnail}>
-                <Text style={styles.thumbnailText}>地図のサムネイル</Text>
-            </View>
-            <View style={styles.cardBody}>
-                <Text style={styles.cardLabel}>
-                {index === 0 ? "詳細を見る" : "このプランで巡る"}
-                </Text>
-                <Text style={styles.cardTitle}>
-                {["新宿・池袋1日巡り", "秋葉原・上野1日", "渋谷・原宿1日"][index]}
-                </Text>
-                <View style={styles.radioGroup}>
-                <View style={styles.radio} />
-                <View style={styles.radio} />
+        <View style={styles.container}>
+            <View style={styles.header}>
+                <Text style={styles.title}>AIによるルート提案</Text>
+                <View style={styles.icons}>
+                    <Text style={styles.icon}>🔍</Text>
+                    <Text style={styles.icon}>🤍</Text>
                 </View>
             </View>
-            </View>
-        ))}
-        </ScrollView>
-    </View>
+
+            <Text style={styles.label}>出発地 / エリアを選択</Text>
+            <TextInput
+                style={styles.input}
+                placeholder="出発地を入力..."
+                placeholderTextColor="#888"
+                value={query}
+                onChangeText={setQuery}
+            />
+
+            {predictions.length > 0 && (
+                <FlatList
+                    data={predictions}
+                    keyExtractor={(item, idx) => idx.toString()}
+                    renderItem={({ item }) => (
+                        <TouchableOpacity
+                            onPress={() => {
+                                setQuery(item.description);
+                                setPredictions([]);
+                            }}
+                            style={styles.suggestionItem}
+                        >
+                            <Text>{item.description}</Text>
+                        </TouchableOpacity>
+                    )}
+                />
+            )}
+
+            <TouchableOpacity
+                style={styles.searchButton}
+                onPress={() => navigation.navigate("RouteGuideScreen")}
+            >
+                <Text style={styles.searchButtonText}>検索</Text>
+            </TouchableOpacity>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {[...Array(3)].map((_, index) => (
+                    <View key={index} style={styles.card}>
+                        <View style={styles.thumbnail}>
+                            <Text style={styles.thumbnailText}>地図のサムネイル</Text>
+                        </View>
+                        <View style={styles.cardBody}>
+                            <Text style={styles.cardLabel}>
+                                {index === 0 ? "詳細を見る" : "このプランで巡る"}
+                            </Text>
+                            <Text style={styles.cardTitle}>
+                                {["新宿・池袋1日巡り", "秋葉原・上野1日", "渋谷・原宿1日"][index]}
+                            </Text>
+                            <View style={styles.radioGroup}>
+                                <View style={styles.radio} />
+                                <View style={styles.radio} />
+                            </View>
+                        </View>
+                    </View>
+                ))}
+            </ScrollView>
+        </View>
     );
 }
 
@@ -93,7 +132,12 @@ const styles = StyleSheet.create({
         borderColor: "#ccc",
         borderRadius: 8,
         padding: 10,
-        marginBottom: 16,
+        marginBottom: 8,
+    },
+    suggestionItem: {
+        padding: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: "#eee",
     },
     searchButton: {
         backgroundColor: "black",

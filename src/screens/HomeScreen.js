@@ -42,7 +42,6 @@ export default function SceneWalkApp({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
         <View style={styles.topBar}>
-          <Image source={require("../assets/top0.png")} style={styles.logo} />
           <Text style={styles.appTitle}>SceneWalk</Text>
         </View>
 
