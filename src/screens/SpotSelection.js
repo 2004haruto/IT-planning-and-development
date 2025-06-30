@@ -5,15 +5,6 @@ import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 export default function QuestScreen( { navigation } ) {
   return (
     <ScrollView style={styles.container}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Image source={require('../assets/top0.png')} style={styles.topIcon} />
-        <View style={styles.topContent}>
-          <Image source={require('../assets/top0.png')} style={styles.leftIcon} />
-          <Text style={styles.title}>スポット選択</Text>
-        </View>
-      </View>
-
       {/* Spot Quests Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>スポットに基づくクエスト</Text>
