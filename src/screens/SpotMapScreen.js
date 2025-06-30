@@ -85,12 +85,12 @@ export default function SpotMapScreen({ navigation }) {
             <MapView
               style={styles.map}
               region={region}
-              onRegionChangeComplete={(newRegion) => {
-                setRegion(newRegion);
-                setTimeout(() => fetchSpots(newRegion), 300);
-              }}
               showsUserLocation={true}
               loadingEnabled={true}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
             >
               {spots.map((spot, index) => (
                 <Marker
