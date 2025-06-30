@@ -1,14 +1,26 @@
 import React from "react";
 import { useRoute } from "@react-navigation/native";
-import { ScrollView, View, Text, Image, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
+import {
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from "react-native";
 
 export default function LocationSpotScreen({ navigation }) {
   const route = useRoute();
   const { movie, specialSpots = [] } = route.params || {};
 
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.scrollArea}>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={{ paddingBottom: 100 }} // 下部ボタンやナビの余白
+      >
         {/* トップバー */}
         <View style={styles.topBar}>
           <View style={styles.topBarContent}>
@@ -16,7 +28,7 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {/* スポット情報（映画タイトルと画像） */}
+        {/* スポット情報 */}
         <View style={styles.section}>
           <View style={styles.sectionTitle}>
             <Text style={styles.sectionTitleMain}>タイトル</Text>
@@ -41,55 +53,46 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {/* 🎬 聖地巡礼リスト */}
+        {/* 聖地スポット一覧 */}
         {specialSpots.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
-
             {specialSpots.map((spot, index) => (
               <TouchableOpacity
                 key={index}
                 style={styles.spotCard}
-                onPress={() =>
-                  navigation.navigate("RouteSuggestion", { spot })
-                }
+                onPress={() => navigation.navigate("RouteSuggestion", { spot })}
               >
                 <View style={styles.imageContainer}>
                   {spot.image_url ? (
-                    <Image
-                      source={{ uri: spot.image_url }}
-                      style={styles.spotImagePlaceholder}
-                    />
+                    <Image source={{ uri: spot.image_url }} style={styles.spotImagePlaceholder} />
                   ) : (
                     <View style={styles.spotImagePlaceholder} />
                   )}
                 </View>
                 <View style={styles.articleContent}>
                   <Text style={styles.articleTitle}>{spot.title || `スポット${index + 1}`}</Text>
-                  <Text style={styles.articleSubtitle}>{spot.scene || 'シーン情報なし'}</Text>
+                  <Text style={styles.articleSubtitle}>{spot.scene || "シーン情報なし"}</Text>
                   <Text style={styles.articleSubtitle}>
                     {spot.place
-                      ? `${spot.place.prefecture || '都道府県不明'} / ${spot.place.city || '市区町村不明'}`
-                      : '場所情報なし'}
+                      ? `${spot.place.prefecture || "都道府県不明"} / ${spot.place.city || "市区町村不明"}`
+                      : "場所情報なし"}
                   </Text>
                 </View>
               </TouchableOpacity>
             ))}
           </View>
         )}
-
-        {/* みんなの投稿・おすすめスポット・クエスト情報など…（この部分は既存通り） */}
-        {/* 省略 */}
       </ScrollView>
 
       {/* ボタン群 */}
       <View style={styles.buttonBar}>
-        <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>ルート案内</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>スポットを保存</Text>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => navigation.navigate("SpotSelection")}
+        >
+          <Text style={styles.secondaryButtonText}>クエスト</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.primaryButton}>
           <Text style={styles.primaryButtonText}>地図を共有する</Text>
@@ -110,12 +113,12 @@ export default function LocationSpotScreen({ navigation }) {
             }}
             style={styles.tab}
           >
-            <Text style={styles.icon}>{tab.icon}</Text>
-            <Text style={styles.tabTitle}>{tab.title}</Text>
+            <Text style={styles.tabIcon}>{tab.icon}</Text>
+            <Text style={styles.tabText}>{tab.title}</Text>
           </TouchableOpacity>
         ))}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -128,7 +131,14 @@ const navTabs = [
 ];
 
 const styles = StyleSheet.create({
-  // トップバー
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#fff",
+    paddingBottom: Platform.OS === "ios" ? 20 : 0,
+  },
+  scrollArea: {
+    flex: 1,
+  },
   topBar: {
     backgroundColor: "#f5f5f5",
     paddingTop: 40,
@@ -137,28 +147,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  topImage: {
-    width: 40,
-    height: 40,
-    resizeMode: "contain",
-  },
   topBarContent: {
     flexDirection: "row",
     alignItems: "center",
     marginLeft: 12,
   },
-  icLeft: {
-    width: 20,
-    height: 20,
-    resizeMode: "contain",
-    marginRight: 8,
-  },
   topBarTitle: {
     fontSize: 18,
     fontWeight: "bold",
   },
-
-  // セクションタイトル
   section: {
     backgroundColor: "#fefefe",
     borderRadius: 8,
@@ -171,7 +168,6 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-
   sectionTitle: {
     marginBottom: 8,
   },
@@ -183,8 +179,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#666",
   },
-
-  // article（スポット情報など）
   article: {
     flexDirection: "row",
     alignItems: "center",
@@ -212,7 +206,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#eee",
   },
-
   spotImagePlaceholder: {
     flex: 1,
     backgroundColor: "#bbb",
@@ -235,295 +228,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#444",
   },
-  vectorIcon: {
-    width: 20,
-    height: 20,
-    marginLeft: 8,
-    resizeMode: "contain",
-  },
-
-  // GPS連携
-  mapContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  mapInner: {
-    backgroundColor: "#e0f7fa",
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-  },
-  mapImage: {
-    width: "100%",
-    height: 150,
-    resizeMode: "contain",
-  },
-  mapTitle: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  icLocation: {
-    width: 24,
-    height: 24,
-    marginTop: 4,
-    resizeMode: "contain",
-  },
-
-  // アバターセクション
-  avatarSection: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#bbb",
-    marginRight: 12,
-  },
-  avatarTextFrame: {
-    flex: 1,
-  },
-  avatarTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  avatarSubtitle: {
-    fontSize: 12,
-    color: "#666",
-  },
-
-  // ギャラリー
-  galleryContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  galleryTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  pagination: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    marginTop: 4,
-  },
-  pageDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#999",
-    marginRight: 6,
-  },
-
-  // 投稿
-  post: {
-    backgroundColor: "#fafafa",
-    padding: 12,
-    borderRadius: 8,
-  },
-  postUser: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  postAvatarContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  postAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#ccc",
-    marginRight: 8,
-  },
-  postUserText: {
-    justifyContent: "center",
-  },
-  postUserName: {
-    fontWeight: "bold",
-  },
-  postUserSub: {
-    fontSize: 10,
-    color: "#666",
-  },
-  iconButton: {
-    padding: 6,
-  },
-  iconButtonText: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  postImageContainer: {
-    marginTop: 8,
-    height: 150,
-    backgroundColor: "#ddd",
-    borderRadius: 8,
-  },
-  postImage: {
-    flex: 1,
-    justifyContent: "flex-end",
-    padding: 8,
-    backgroundColor: "#bbb",
-    borderRadius: 8,
-  },
-  postImageTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-  postTextContent: {
-    marginTop: 8,
-  },
-  postTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  labelGroup: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
-  label: {
-    backgroundColor: "#ddd",
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginRight: 8,
-  },
-  labelSecondary: {
-    backgroundColor: "#bbb",
-  },
-  labelText: {
-    fontSize: 12,
-  },
-
-  // 絞り込み＆レビュー
-  filterSection: {
-    marginBottom: 8,
-  },
-  filterTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  chipGroup: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
-  chip: {
-    backgroundColor: "#eee",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
-  },
-  chipText: {
-    fontSize: 12,
-  },
-  sectionTitleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  reviewButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#0a84ff",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  reviewButtonText: {
-    color: "white",
-    marginRight: 6,
-  },
-  reviewIcon: {
-    width: 16,
-    height: 16,
-    resizeMode: "contain",
-  },
-  reviewRow: {
-    flexDirection: "row",
-    marginTop: 8,
-  },
-  reviewCard: {
-    backgroundColor: "#fafafa",
-    padding: 12,
-    borderRadius: 8,
-    flex: 1,
-    marginRight: 8,
-  },
-  reviewUser: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  reviewUserName: {
-    marginLeft: 8,
-    fontWeight: "bold",
-  },
-  reviewFrame: {
-    width: 24,
-    height: 24,
-    marginLeft: 8,
-    resizeMode: "contain",
-  },
-  reviewText: {
-    fontSize: 12,
-    color: "#444",
-  },
-
-  // 周辺おすすめスポット
-  recommendItem: {
-    backgroundColor: "#fafafa",
-    borderRadius: 12,
-    padding: 12,
-    marginVertical: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
-  },
-
-  recommendIconBox: {
-    width: 36,
-    height: 36,
-    backgroundColor: "#eee",
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  recommendIcon: {
-    fontSize: 20,
-  },
-  recommendTextBox: {
-    flex: 1,
-  },
-  recommendTitle: {
-    fontWeight: "bold",
-  },
-  recommendSubtitle: {
-    fontSize: 12,
-    color: "#666",
-  },
-  recommendDistance: {
-    fontSize: 12,
-    color: "#666",
-    marginRight: 8,
-  },
-  vectorSmall: {
-    width: 20,
-    height: 20,
-    resizeMode: "contain",
-  },
-
-  // ボタン群
   buttonBar: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -552,8 +256,6 @@ const styles = StyleSheet.create({
     color: "white",
     fontWeight: "bold",
   },
-
-  // ボトムナビ
   bottomNav: {
     flexDirection: "row",
     borderTopColor: "#ddd",
@@ -572,11 +274,3 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 });
-
-
-
-
-
-
-
-
