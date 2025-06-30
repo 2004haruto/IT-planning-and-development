@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+
 require('dotenv').config();
 
 // ✅ 環境変数チェック
@@ -8,7 +9,7 @@ if (!process.env.GEMINI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY) {
   throw new Error('❌ .env に GEMINI_API_KEY または UNSPLASH_ACCESS_KEY が設定されていません');
 }
 
-// ✅ Unsplash API 画像検索関数
+
 async function searchUnsplash(query) {
   const url = 'https://api.unsplash.com/search/photos';
   try {
@@ -86,31 +87,41 @@ router.post('/', async (req, res) => {
 `;
 
   try {
-    // ✅ Gemini APIを使って生成
-    const text = await fetchFromGemini(prompt);
 
-    // JSON抽出
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-3.5-turbo',
+      messages: [
+        { role: 'user', content: prompt },
+      ],
+      temperature: 0.7,
+    });
+
+    const text = completion.choices[0].message.content;
+
+    // GPTからの出力からJSON抽出
     const match = text.match(/```(?:json)?\n([\s\S]*?)```/);
     const jsonText = match ? match[1] : text;
     const rawParsed = JSON.parse(jsonText);
 
+    // 🔄 フロントに合わせて整形
     const formatted = await Promise.all(
-      rawParsed.map(async (spot) => {
-        const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
-        const image_url = await searchUnsplash(query);
-        return {
-          title: spot.title,
-          scene: spot.scene,
-          place: {
-            prefecture: spot.place.prefecture,
-            city: spot.place.city
-          },
-          image_url,
-        };
-      })
-    );
+  rawParsed.map(async (spot) => {
+    const query = `${spot.title} ${spot.scene} ${spot.place.city} ${spot.place.prefecture}`;
+    const image_url = await searchUnsplash(query);
+    return {
+      title: spot.title,
+      scene: spot.scene,
+      place: {
+        prefecture: spot.place.prefecture,
+        city: spot.place.city
+      },
+      image_url,
+    };
+  })
+);
 
-    res.json({ specialSpots: formatted });
+
+    res.json({ spots: formatted });
   } catch (error) {
     console.error('❌ Gemini処理エラー:', error.message);
     res.status(500).json({
