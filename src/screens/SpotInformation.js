@@ -88,9 +88,6 @@ export default function LocationSpotScreen({ navigation }) {
 
       {/* ボタン群 */}
       <View style={styles.buttonBar}>
-        <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>ルート案内</Text>
-        </TouchableOpacity>
         <TouchableOpacity
           style={styles.secondaryButton}
           onPress={() => navigation.navigate("SpotSelection")}
