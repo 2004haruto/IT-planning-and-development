@@ -19,7 +19,7 @@ export default function LocationSpotScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
         style={styles.scrollArea}
-        contentContainerStyle={{ paddingBottom: 30 }} // ボトム余白追加
+        contentContainerStyle={{ paddingBottom: 100 }} // 下部ボタンやナビの余白
       >
         {/* トップバー */}
         <View style={styles.topBar}>
@@ -53,14 +53,17 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {/* 聖地スポット */}
+        {/* 聖地スポット一覧 */}
         {specialSpots.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
-
             {specialSpots.map((spot, index) => (
-              <View key={index} style={styles.spotCard}>
+              <TouchableOpacity
+                key={index}
+                style={styles.spotCard}
+                onPress={() => navigation.navigate("RouteSuggestion", { spot })}
+              >
                 <View style={styles.imageContainer}>
                   {spot.image_url ? (
                     <Image source={{ uri: spot.image_url }} style={styles.spotImagePlaceholder} />
@@ -77,64 +80,10 @@ export default function LocationSpotScreen({ navigation }) {
                       : "場所情報なし"}
                   </Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}
-
-        {/* みんなの投稿 */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.section}>
-            <View style={styles.sectionTitle}>
-              <Text style={styles.sectionTitleMain}>みんなの投稿</Text>
-            </View>
-            <View style={styles.post}>
-              <View style={styles.postUser}>
-                <View style={styles.postAvatarContainer}>
-                  <View style={styles.postAvatar} />
-                  <View style={styles.postUserText}>
-                    <Text style={styles.postUserName}>ユーザーC</Text>
-                    <Text style={styles.postUserSub}>5分前, アニメ聖地1</Text>
-                  </View>
-                </View>
-                <TouchableOpacity style={styles.iconButton}>
-                  <Text style={styles.iconButtonText}>•••</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.postImageContainer}>
-                <View style={styles.postImage}>
-                  <Text style={styles.postImageTitle}>楽しい体験</Text>
-                  <View style={styles.pagination}>
-                    <View style={styles.pageDot} />
-                    <View style={styles.pageDot} />
-                    <View style={styles.pageDot} />
-                    <View style={styles.pageDot} />
-                  </View>
-                </View>
-              </View>
-              <View style={styles.postTextContent}>
-                <Text style={styles.postTitle}>最高でした！</Text>
-                <View style={styles.labelGroup}>
-                  <View style={styles.label}>
-                    <Text style={styles.labelText}>アニメ</Text>
-                  </View>
-                  <View style={[styles.label, styles.labelSecondary]}>
-                    <Text style={styles.labelText}>体験</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-            <View style={styles.sectionTitleRow}>
-              <TouchableOpacity
-                style={styles.reviewButton}
-                onPress={() => navigation.navigate("ReviewPostScreen")}
-              >
-                <Text style={styles.reviewButtonText}>レビューを書く</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </ScrollView>
-
       </ScrollView>
 
       {/* ボタン群 */}
@@ -142,7 +91,10 @@ export default function LocationSpotScreen({ navigation }) {
         <TouchableOpacity style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>ルート案内</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate("SpotSelection")}>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => navigation.navigate("SpotSelection")}
+        >
           <Text style={styles.secondaryButtonText}>クエスト</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.primaryButton}>
@@ -278,122 +230,6 @@ const styles = StyleSheet.create({
   articleSubtitle: {
     fontSize: 12,
     color: "#444",
-  },
-  vectorIcon: {
-    width: 20,
-    height: 20,
-    marginLeft: 8,
-    resizeMode: "contain",
-  },
-  post: {
-    backgroundColor: "#fafafa",
-    padding: 12,
-    borderRadius: 8,
-  },
-  postUser: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  postAvatarContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  postAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#ccc",
-    marginRight: 8,
-  },
-  postUserText: {
-    justifyContent: "center",
-  },
-  postUserName: {
-    fontWeight: "bold",
-  },
-  postUserSub: {
-    fontSize: 10,
-    color: "#666",
-  },
-  iconButton: {
-    padding: 6,
-  },
-  iconButtonText: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  postImageContainer: {
-    marginTop: 8,
-    height: 150,
-    backgroundColor: "#ddd",
-    borderRadius: 8,
-  },
-  postImage: {
-    flex: 1,
-    justifyContent: "flex-end",
-    padding: 8,
-    backgroundColor: "#bbb",
-    borderRadius: 8,
-  },
-  postImageTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-  pagination: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    marginTop: 4,
-  },
-  pageDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#999",
-    marginRight: 6,
-  },
-  postTextContent: {
-    marginTop: 8,
-  },
-  postTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  labelGroup: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
-  label: {
-    backgroundColor: "#ddd",
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginRight: 8,
-  },
-  labelSecondary: {
-    backgroundColor: "#bbb",
-  },
-  labelText: {
-    fontSize: 12,
-  },
-  sectionTitleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  reviewButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#0a84ff",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  reviewButtonText: {
-    color: "white",
-    marginRight: 6,
   },
   buttonBar: {
     flexDirection: "row",
