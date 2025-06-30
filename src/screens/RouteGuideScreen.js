@@ -1,146 +1,247 @@
-import React from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import MapView, { Marker, Polyline } from 'react-native-maps';
+import { useRoute } from '@react-navigation/native';
+import polyline from '@mapbox/polyline';
 
-export default function RouteGuideScreen( { navigation } ) {
+const TRANSPORT_MODES = [
+  { key: "walking", icon: "🚶", label: "徒歩" },
+  { key: "driving", icon: "🚗", label: "車" },
+  { key: "bicycling", icon: "🚲", label: "自転車" },
+  { key: "transit", icon: "🚆", label: "電車・バス" }
+];
+
+const modeColor = {
+  walking: "#007aff",
+  bicycling: "#34c759",
+  driving: "#ff3b30",
+  transit: "#8e44ad"
+};
+
+const STEP_MODE_ICON = {
+  WALKING: "🚶", TRANSIT: "🚆", BUS: "🚌", SUBWAY: "🚇", RAIL: "🚉", FERRY: "⛴", TRAM: "🚋", TROLLEYBUS: "🚎", DEFAULT: "➡️"
+};
+
+const API_KEY = "AIzaSyDfc3L5TCD1xQVNzoenejQ63XEaf7vMizc";
+
+// 住所→緯度経度
+const geocode = async (address, apiKey) => {
+  const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`);
+  const data = await res.json();
+  if (data.status === "OK") {
+    const loc = data.results[0].geometry.location;
+    return { latitude: loc.lat, longitude: loc.lng };
+  }
+  return null;
+};
+
+const getStepIcon = (step) => {
+  if (step.travel_mode === "WALKING") return STEP_MODE_ICON.WALKING;
+  if (step.travel_mode === "TRANSIT" && step.transit_details) {
+    const vehicleType = step.transit_details.line?.vehicle?.type;
+    return STEP_MODE_ICON[vehicleType?.toUpperCase()] || STEP_MODE_ICON.TRANSIT;
+  }
+  return STEP_MODE_ICON.DEFAULT;
+};
+
+const modeLabel = (m) => TRANSPORT_MODES.find(t => t.key === m)?.label || "";
+
+export default function RouteGuideScreen() {
+  const route = useRoute();
+  const { spot, departure } = route.params || {};
+
+  const [selectedModes, setSelectedModes] = useState(["walking"]);
+  const [routesInfo, setRoutesInfo] = useState({});
+  const [markers, setMarkers] = useState([]);
+  const [region, setRegion] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // 複数選択対応
+  const toggleMode = (mode) => {
+    setSelectedModes((prev) =>
+      prev.includes(mode)
+        ? prev.filter((m) => m !== mode)
+        : [...prev, mode]
+    );
+  };
+
+  useEffect(() => {
+    (async () => {
+      if (!departure || !spot || selectedModes.length === 0) return;
+      setLoading(true);
+      setRoutesInfo({});
+      // 目的地
+      const destStr = spot.place?.city || spot.place?.prefecture || spot.title;
+      // 出発地・目的地を座標に
+      const startLoc = await geocode(departure, API_KEY);
+      const endLoc = await geocode(destStr, API_KEY);
+
+      if (!startLoc || !endLoc) {
+        setLoading(false);
+        return;
+      }
+      setMarkers([startLoc, endLoc]);
+      setRegion({
+        latitude: (startLoc.latitude + endLoc.latitude) / 2,
+        longitude: (startLoc.longitude + endLoc.longitude) / 2,
+        latitudeDelta: Math.abs(startLoc.latitude - endLoc.latitude) * 2.5 || 0.1,
+        longitudeDelta: Math.abs(startLoc.longitude - endLoc.longitude) * 2.5 || 0.1,
+      });
+
+      // 各モードでAPI取得
+      const info = {};
+      for (const mode of selectedModes) {
+        let url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(departure)}&destination=${encodeURIComponent(destStr)}&mode=${mode}&language=ja&key=${API_KEY}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === "OK" && data.routes[0]) {
+          const poly = polyline.decode(data.routes[0].overview_polyline.points);
+          const leg = data.routes[0].legs[0];
+          // stepsごとにpolyline（特にtransitモードは必須）
+          let steps = Array.isArray(leg.steps) ? leg.steps.map((s) => ({
+            instruction: s.html_instructions.replace(/<[^>]+>/g, ''),
+            distance: s.distance.text,
+            duration: s.duration.text,
+            travel_mode: s.travel_mode,
+            transit_details: s.transit_details,
+            polylineCoords: s.polyline ? polyline.decode(s.polyline.points).map(([lat, lng]) => ({ latitude: lat, longitude: lng })) : []
+          })) : [];
+          info[mode] = {
+            coords: poly.map(([lat, lng]) => ({ latitude: lat, longitude: lng })),
+            distance: leg.distance.text,
+            duration: leg.duration.text,
+            steps,
+            mode,
+          };
+        } else {
+          info[mode] = null;
+        }
+      }
+      setRoutesInfo(info);
+      setLoading(false);
+    })();
+  }, [departure, spot, selectedModes]);
+
   return (
-    <ScrollView style={styles.container}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <View style={styles.topBarContent}>
-          <Image source={require('../assets/top0.png')} style={styles.iconLeft} />
-          <Text style={styles.title}>ルート案内</Text>
-        </View>
-      </View>
+    <View style={{ flex: 1 }}>
+      {/* 地図 */}
+      {loading || !region ? (
+        <ActivityIndicator style={{ flex: 1 }} size="large" color="#007aff" />
+      ) : (
+        <MapView
+          style={{ width: Dimensions.get('window').width, height: 280 }}
+          region={region}
+        >
+          {markers[0] && <Marker coordinate={markers[0]} title="出発地" pinColor="blue" />}
+          {markers[1] && <Marker coordinate={markers[1]} title="目的地" pinColor="red" />}
+          {selectedModes.map((mode) => {
+            if (!routesInfo[mode] || !routesInfo[mode].coords) return null;
+            // transitは全stepを繋げて一本のPolylineに
+            if (mode === "transit" && routesInfo[mode].steps && Array.isArray(routesInfo[mode].steps)) {
+              let allCoords = [];
+              routesInfo[mode].steps.forEach(step => {
+                if (step.polylineCoords && step.polylineCoords.length > 0) {
+                  allCoords = allCoords.concat(step.polylineCoords);
+                }
+              });
+              return (
+                <Polyline
+                  key={mode}
+                  coordinates={allCoords}
+                  strokeWidth={6}
+                  strokeColor={modeColor[mode]}
+                />
+              );
+            } else {
+              // その他はoverviewの線
+              return (
+                <Polyline
+                  key={mode}
+                  coordinates={routesInfo[mode].coords}
+                  strokeWidth={5}
+                  strokeColor={modeColor[mode]}
+                />
+              );
+            }
+          })}
+        </MapView>
+      )}
 
-      {/* Route Info Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ルート案内情報</Text>
-        <Text style={styles.sectionSubtitle}>目的地までの詳細</Text>
-        <View style={styles.routeInfoRow}>
-          <View style={styles.routeImage} />
-          <View style={styles.routeTextContainer}>
-            <Text style={styles.routeTitle}>目的地名</Text>
-            <View style={{ height: 24 }} />
-            <Text style={styles.routeSubtitle}>目的地の詳細な説明が表示されます。</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Map Section */}
-      <View style={styles.mapContainer}>
-        <Image
-          source={require('../assets/top0.png')}
-          style={styles.mapImage}
-          resizeMode="cover"
-        />
-        <Text style={styles.mapText}>選択した出発地から目的地までのルートを表示</Text>
-        <Image
-          source={require('../assets/top0.png')}
-          style={styles.mapIcon}
-        />
-      </View>
-
-      {/* Distance Info */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>移動時間と距離</Text>
-        <Text style={styles.sectionSubtitle}>ルートの進行状況</Text>
-        <View style={styles.metricsRow}>
-          {[{ title: '距離', data: '5 km' }, { title: '移動時間', data: '12分' }, { title: '到着予定時刻', data: '14:30' }].map((item, index) => (
-            <View key={index} style={styles.metricBox}>
-              <Text style={styles.metricTitle}>{item.title}</Text>
-              <Text style={styles.metricData}>{item.data}</Text>
-            </View>
+      {/* 横スライド式チップ */}
+      <View style={{ paddingVertical: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.modeRowScroll}>
+          {TRANSPORT_MODES.map((mode) => (
+            <TouchableOpacity
+              key={mode.key}
+              style={[
+                styles.modeChip,
+                selectedModes.includes(mode.key) && styles.modeChipActive
+              ]}
+              onPress={() => toggleMode(mode.key)}
+            >
+              <Text style={[
+                styles.modeIcon,
+                selectedModes.includes(mode.key) && { color: "#fff" }
+              ]}>{mode.icon}</Text>
+              <Text style={[
+                styles.modeLabel,
+                selectedModes.includes(mode.key) && { color: "#fff" }
+              ]}>{mode.label}</Text>
+            </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
       </View>
 
-      {/* Transportation Chips */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>交通手段</Text>
-        <View style={styles.transportRow}>
-          {[{ icon: '🚗', label: '車' }, { icon: '🚶', label: '徒歩' }, { icon: '🚲', label: '自転車' }].map((item, index) => (
-            <View key={index} style={styles.chip}>
-              <View style={styles.chipIconWrapper}>
-                <Text style={styles.chipIcon}>{item.icon}</Text>
+      {/* 情報表示（複合step詳細も対応） */}
+      <ScrollView style={styles.infoBox}>
+        {loading ? (
+          <ActivityIndicator color="#007aff" />
+        ) : selectedModes.length === 0 ? (
+          <Text style={{ color: "#888", marginTop: 12 }}>交通手段を選択してください</Text>
+        ) : (
+          selectedModes.map((mode) =>
+            routesInfo[mode] ? (
+              <View key={mode} style={{ marginBottom: 16 }}>
+                <Text style={{ fontWeight: 'bold', fontSize: 15, marginBottom: 2, color: modeColor[mode] }}>
+                  {modeLabel(mode)}
+                </Text>
+                <Text style={styles.infoText}>距離：{routesInfo[mode].distance}</Text>
+                <Text style={styles.infoText}>移動時間：{routesInfo[mode].duration}</Text>
+                <Text style={styles.infoTitle}>経路詳細:</Text>
+                {routesInfo[mode].steps && Array.isArray(routesInfo[mode].steps) && routesInfo[mode].steps.length > 0 ? (
+                  routesInfo[mode].steps.map((step, i) => (
+                    <View key={i} style={{ flexDirection: "row", alignItems: "center", marginLeft: 8, flexWrap: "wrap" }}>
+                      <Text style={{ fontSize: 15 }}>{getStepIcon(step)} </Text>
+                      <Text style={styles.infoStep}>
+                        {step.instruction}（{step.distance}/{step.duration}
+                        {step.travel_mode === "TRANSIT" && step.transit_details ?
+                          `｜${step.transit_details.line?.short_name || ""}${step.transit_details.line?.name ? `(${step.transit_details.line.name})` : ""}｜${step.transit_details.departure_stop?.name || ""}→${step.transit_details.arrival_stop?.name || ""}` : ""}
+                        )
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={styles.infoStep}>経路詳細はありません</Text>
+                )}
               </View>
-              <Text style={styles.chipLabel}>{item.label}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Recommended Spots */}
-      <View style={styles.recommendContainer}>
-        <View style={styles.recommendBox}>
-          <Text style={styles.recommendText}>ルート途中のおすすめスポット画像</Text>
-          <View style={styles.paginationRow}>
-            <View style={styles.paginationActive} />
-            <View style={styles.paginationDot} />
-            <View style={styles.paginationDot} />
-            <View style={styles.paginationDot} />
-          </View>
-        </View>
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.section}>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>経路をコピー</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>交通状況を確認</Text></TouchableOpacity>
-        <TouchableOpacity  onPress={() => navigation.navigate('SpotSelection')} style={styles.primaryButton}><Text style={styles.primaryButtonText}>ナビ開始</Text></TouchableOpacity>
-      </View>
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        {[{ icon: '🏠', label: 'ホーム' }, { icon: '🗺️', label: 'ルート案内' }, { icon: '⭐', label: 'お気に入り' }, { icon: '👤', label: 'マイページ' }].map((item, index) => (
-          <View key={index} style={styles.navItem}>
-            <Text style={styles.navIcon}>{item.icon}</Text>
-            <Text style={styles.navLabel}>{item.label}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+            ) : (
+              <Text key={mode} style={{ color: 'red' }}>{modeLabel(mode)}のルート取得不可</Text>
+            )
+          )
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  topBar: { shadowColor: '#000', shadowOpacity: 0.1, shadowOffset: { height: 1 }, shadowRadius: 2, elevation: 2 },
-  topBarContent: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 8 },
-  iconLeft: { width: 24, height: 24, marginRight: 8 },
-  title: { fontSize: 18, fontWeight: '500' },
-  section: { paddingHorizontal: 12, marginTop: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '500' },
-  sectionSubtitle: { fontSize: 12, color: '#666' },
-  routeInfoRow: { flexDirection: 'row', marginTop: 8 },
-  routeImage: { width: 80, height: 80, backgroundColor: '#ddd', marginRight: 12 },
-  routeTextContainer: { flex: 1 },
-  routeTitle: { fontSize: 14, fontWeight: '500' },
-  routeSubtitle: { fontSize: 12, color: '#333' },
-  mapContainer: { height: 200, borderRadius: 8, backgroundColor: '#ddd', overflow: 'hidden', justifyContent: 'center', alignItems: 'center', marginHorizontal: 12, marginTop: 16, position: 'relative' },
-  mapImage: { width: '100%', height: '100%' },
-  mapText: { position: 'absolute', color: '#000', textAlign: 'center', paddingHorizontal: 16 },
-  mapIcon: { width: 24, height: 24, position: 'absolute', top: '50%', left: '50%', marginTop: -12, marginLeft: -12 },
-  metricsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  metricBox: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, width: 100 },
-  metricTitle: { fontSize: 12, color: '#666' },
-  metricData: { fontSize: 18, fontWeight: '500' },
-  transportRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, width: 100 },
-  chipIconWrapper: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#eee', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  chipIcon: { fontSize: 16 },
-  chipLabel: { fontSize: 14 },
-  recommendContainer: { height: 120, paddingHorizontal: 12, marginTop: 16 },
-  recommendBox: { flex: 1, backgroundColor: '#ddd', borderRadius: 8, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  recommendText: { fontSize: 14, fontWeight: '500' },
-  paginationRow: { flexDirection: 'row', position: 'absolute', bottom: 8, gap: 4 },
-  paginationActive: { width: 20, height: 4, borderRadius: 2, backgroundColor: '#fff' },
-  paginationDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#999' },
-  secondaryButton: { borderWidth: 1, borderColor: '#000', padding: 12, borderRadius: 8, alignItems: 'center', marginBottom: 8 },
-  secondaryButtonText: { fontSize: 16, color: '#000' },
-  primaryButton: { backgroundColor: '#000', padding: 12, borderRadius: 8, alignItems: 'center' },
-  primaryButtonText: { fontSize: 16, color: '#fff' },
-  bottomNav: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, borderColor: '#eee', paddingVertical: 8, marginTop: 24 },
-  navItem: { alignItems: 'center' },
-  navIcon: { fontSize: 20 },
-  navLabel: { fontSize: 10 }
+  modeRowScroll: { flexDirection: 'row', paddingHorizontal: 10 },
+  modeChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: "#007aff", marginRight: 10 },
+  modeChipActive: { backgroundColor: "#007aff" },
+  modeIcon: { fontSize: 16, marginRight: 4, color: "#007aff" },
+  modeLabel: { fontSize: 14, color: "#007aff" },
+  infoBox: { flex: 1, backgroundColor: "#fff", padding: 8, marginTop: 8 },
+  infoText: { fontSize: 15, marginBottom: 2 },
+  infoTitle: { fontSize: 13, fontWeight: 'bold', marginTop: 6 },
+  infoStep: { fontSize: 12, marginLeft: 2 },
 });
