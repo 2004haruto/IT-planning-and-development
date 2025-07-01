@@ -12,6 +12,7 @@ import SpotSelection from './src/screens/SpotSelection';
 import QuestScreen from './src/screens/QuestScreen';
 import ReviewPostScreen from './src/screens/ReviewPostScreen';
 import FavoriteSpotsScreen from './src/screens/FavoriteSpotScreen';
+import QuestPlayScreen from './src/screens/QuestPlayScreen';
 import { UserProvider } from './src/context/UserContext';
 
 const Stack = createNativeStackNavigator();
@@ -33,6 +34,7 @@ export default function App() {
         <Stack.Screen name="QuestScreen" component={QuestScreen} />
         <Stack.Screen name="ReviewPostScreen" component={ReviewPostScreen} />
         <Stack.Screen name="FavoriteSpotScreen" component={FavoriteSpotsScreen} />
+        <Stack.Screen name="QuestPlayScreen" component={QuestPlayScreen} />
       </Stack.Navigator>
     </NavigationContainer>
     </UserProvider>

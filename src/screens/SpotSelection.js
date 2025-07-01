@@ -1,122 +1,263 @@
-// QuestScreen.js
-import React from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+  ActivityIndicator,
+  Image
+} from 'react-native';
+import { useRoute } from '@react-navigation/native';
+import { API_BASE_URL } from '@env';
 
-export default function QuestScreen( { navigation } ) {
+export default function QuestScreen({ navigation }) {
+  const route = useRoute();
+  const { spot } = route.params || {};
+  const [quests, setQuests] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchQuests = async () => {
+      const lat = spot?.latitude || spot?.place?.latitude;
+      const lng = spot?.longitude || spot?.place?.longitude;
+
+      if (!spot?.title || lat == null || lng == null) {
+        console.warn('不正なspotデータ:', spot);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/quest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            spot_title: spot.title,
+            latitude: lat,
+            longitude: lng,
+            scene: spot.scene
+          })
+        });
+
+        const json = await res.json();
+        const questArray = Array.isArray(json) ? json : json.spots;
+
+        if (Array.isArray(questArray)) {
+          setQuests(questArray);
+        } else {
+          console.warn('API応答が配列ではありません:', json);
+          setQuests([]);
+        }
+      } catch (err) {
+        console.error('クエスト取得失敗:', err);
+        setQuests([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchQuests();
+  }, []);
+
   return (
-    <ScrollView style={styles.container}>
-      {/* Spot Quests Section */}
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>スポットに基づくクエスト</Text>
-        <View style={styles.cardRow}>
-          {[2, 3].map((reward, index) => (
-            <View key={index} style={styles.card}>
-              <View style={styles.imageContainer}>
-                <View style={styles.imagePlaceholder}>
-                  <Text style={styles.imageTitle}>{index === 0 ? 'スポットの写真' : 'スポットの景色'}</Text>
-                  <View style={styles.tag}><Text style={styles.tagText}>報酬: スタンプ{reward}個</Text></View>
+        {loading ? (
+          <ActivityIndicator size="large" color="#000" style={{ marginTop: 20 }} />
+        ) : quests.length > 0 ? (
+          <View style={styles.cardRow}>
+            {quests.map((quest, index) => (
+              <View key={index} style={styles.card}>
+                <View style={styles.imageContainer}>
+                  {quest.image_url ? (
+                    <Image
+                      source={{ uri: quest.image_url }}
+                      style={styles.image}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.imagePlaceholder}>
+                      <Text style={styles.imageTitle}>{quest.title}</Text>
+                    </View>
+                  )}
+                  <View style={styles.tag}>
+                    <Text style={styles.tagText}>報酬: スタンプ{index + 1}個</Text>
+                  </View>
+                </View>
+                <View style={styles.textContent}>
+                  <Text style={styles.cardTitle}>{quest.title}</Text>
+                  <Text style={styles.cardSubtitle}>進行状況: 0/1</Text>
                 </View>
               </View>
-              <View style={styles.textContent}>
-                <Text style={styles.cardTitle}>{index === 0 ? 'スポットAの写真を撮ろう' : 'スポットBを訪れよう'}</Text>
-                <Text style={styles.cardSubtitle}>進行状況: 0/1</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Quest Details */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>クエストの詳細</Text>
-        {[{
-          icon: '📷', title: 'スポットAの写真を撮ろう', task: 'スポットAの画像をアップロード'
-        }, {
-          icon: '🗺️', title: 'スポットBを訪れよう', task: 'スポットBを訪れて写真を撮影'
-        }].map((quest, idx) => (
-          <View key={idx} style={styles.questItem}>
-            <View style={styles.iconFrame}><Text style={styles.iconText}>{quest.icon}</Text></View>
-            <View style={styles.questTextWrapper}>
-              <Text style={styles.questTitle}>{quest.title}</Text>
-              <Text style={styles.questTask}>{quest.task}</Text>
-            </View>
-            <Text style={styles.questProgress}>進捗: 0/1</Text>
+            ))}
           </View>
-        ))}
+        ) : (
+          <Text style={{ textAlign: 'center', marginTop: 16, color: 'gray' }}>クエストが見つかりませんでした</Text>
+        )}
       </View>
 
-      {/* Buttons */}
-      <View style={styles.buttonWrapper}>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>クエストの説明</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton}><Text style={styles.secondaryText}>キャンセル</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('ReviewPostScreen')}><Text style={styles.primaryText}>クエストを開始</Text></TouchableOpacity>
-      </View>
-
-      {/* Progress Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>進行状況</Text>
-        <View style={styles.cardRow}>
-          {[['達成済み', 0], ['未達成', 2]].map(([label, count], i) => (
-            <View key={i} style={styles.metricCard}>
-              <Text style={styles.metricTitle}>{label}</Text>
-              <Text style={styles.metricValue}>{count}</Text>
+      {!loading && quests.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>クエストの詳細</Text>
+          {quests.map((quest, idx) => (
+            <View key={idx} style={styles.questItem}>
+              <View style={styles.iconFrame}>
+                <Text style={styles.iconText}>{quest.icon || '📍'}</Text>
+              </View>
+              <View style={styles.questTextWrapper}>
+                <Text style={styles.questTitle}>{quest.title}</Text>
+                <Text style={styles.questTask}>{quest.task}</Text>
+              </View>
+              <Text style={styles.questProgress}>進捗: 0/1</Text>
             </View>
           ))}
         </View>
+      )}
+
+      <View style={styles.buttonWrapper}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => navigation.navigate('QuestPlayScreen' , { quest: quests[0] })}
+        >
+          <Text style={styles.primaryText}>クエストを開始</Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Bottom Navigation */}
+      {!loading && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>進行状況</Text>
+          <View style={styles.cardRow}>
+            {[['達成済み', 0], ['未達成', quests.length]].map(([label, count], i) => (
+              <View key={i} style={styles.metricCard}>
+                <Text style={styles.metricTitle}>{label}</Text>
+                <Text style={styles.metricValue}>{count}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
       <View style={styles.bottomNav}>
-        {['🏠 ホーム', '🌟 クエスト', '🔍 検索', '👤 プロフィール'].map((item, i) => {
-          const [icon, label] = item.split(' ');
-          return (
-            <View key={i} style={styles.tab}>
-              <Text style={styles.tabIcon}>{icon}</Text>
-              <Text style={styles.tabText}>{label}</Text>
-            </View>
-          );
-        })}
+        {navTabs.map((tab, i) => (
+          <TouchableOpacity
+            key={i}
+            onPress={() => {
+              const routeMap = {
+                'ホーム': 'Home',
+                'お気に入り': 'FavoriteSpotScreen',
+                'マップ': 'SpotMapScreen',
+                'クエスト': 'QuestScreen',
+                '設定': 'SettingScreen',
+              };
+              navigation.navigate(routeMap[tab.title]);
+            }}
+            style={styles.tab}
+          >
+            <Text style={styles.tabIcon}>{tab.icon}</Text>
+            <Text style={styles.tabText}>{tab.title}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </ScrollView>
   );
 }
 
+const navTabs = [
+  { icon: '🏠', title: 'ホーム' },
+  { icon: '❤️', title: 'お気に入り' },
+  { icon: '🗺️', title: 'マップ' },
+  { icon: '🧭', title: 'クエスト' },
+  { icon: '⚙️', title: '設定' },
+];
+
 const styles = StyleSheet.create({
   container: { backgroundColor: '#fff', flex: 1 },
-  topBar: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6 },
-  topIcon: { height: 24, width: '100%', resizeMode: 'contain' },
-  topContent: { flexDirection: 'row', alignItems: 'center', padding: 12 },
-  leftIcon: { width: 24, height: 24, marginRight: 8 },
-  title: { fontSize: 20, fontWeight: '500', flex: 1 },
   section: { paddingHorizontal: 12, marginTop: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '500', marginBottom: 8 },
-  cardRow: { flexDirection: 'row', gap: 8 },
-  card: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, flex: 1 },
-  imageContainer: { height: 164 },
-  imagePlaceholder: { backgroundColor: '#eee', flex: 1, justifyContent: 'center', alignItems: 'center' },
-  imageTitle: { fontSize: 12 },
-  tag: { position: 'absolute', top: 0, left: 0, backgroundColor: '#eee', borderTopLeftRadius: 6, borderBottomRightRadius: 6, padding: 4 },
+  cardRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  card: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, flex: 1, minWidth: '48%' },
+  imageContainer: { height: 140 },
+  image: {
+    width: '100%',
+    height: '100%',
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
+  },
+  imagePlaceholder: {
+    backgroundColor: '#eee',
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 8,
+  },
+  imageTitle: { fontSize: 12, textAlign: 'center' },
+  tag: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    backgroundColor: '#eee',
+    borderTopLeftRadius: 6,
+    borderBottomRightRadius: 6,
+    padding: 4
+  },
   tagText: { fontSize: 12, fontWeight: '500' },
   textContent: { padding: 8 },
   cardTitle: { fontSize: 12 },
   cardSubtitle: { fontSize: 16, fontWeight: '500' },
-  questItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
-  iconFrame: { backgroundColor: '#eee', borderRadius: 16, width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
+  questItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12
+  },
+  iconFrame: {
+    backgroundColor: '#eee',
+    borderRadius: 16,
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
   iconText: { fontSize: 20 },
   questTextWrapper: { flex: 1, paddingLeft: 8 },
   questTitle: { fontSize: 14 },
   questTask: { fontSize: 12, color: 'gray' },
   questProgress: { fontSize: 14, fontWeight: '500' },
-  buttonWrapper: { paddingHorizontal: 12, gap: 8, marginTop: 16 },
-  secondaryButton: { borderWidth: 1, borderColor: '#000', borderRadius: 8, padding: 12, alignItems: 'center' },
-  secondaryText: { fontSize: 16 },
-  primaryButton: { backgroundColor: '#000', borderRadius: 8, padding: 12, alignItems: 'center' },
+  buttonWrapper: {
+    paddingHorizontal: 12,
+    gap: 8,
+    marginTop: 16
+  },
+  primaryButton: {
+    backgroundColor: '#000',
+    borderRadius: 8,
+    padding: 12,
+    alignItems: 'center'
+  },
   primaryText: { fontSize: 16, color: '#fff' },
-  metricCard: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 12, flex: 1 },
+  metricCard: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 6,
+    padding: 12,
+    flex: 1,
+    minWidth: '48%',
+    marginBottom: 8
+  },
   metricTitle: { fontSize: 14, color: 'gray' },
   metricValue: { fontSize: 20, fontWeight: '500' },
-  bottomNav: { flexDirection: 'row', borderTopWidth: 1, borderColor: '#ccc', paddingVertical: 8, justifyContent: 'space-around' },
+  bottomNav: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 1 : 24,
+    borderTopWidth: 1,
+    borderColor: '#eee',
+    backgroundColor: '#fff',
+  },
   tab: { alignItems: 'center' },
   tabIcon: { fontSize: 20 },
-  tabText: { fontSize: 10 },
+  tabText: { fontSize: 12, marginTop: 4 },
 });

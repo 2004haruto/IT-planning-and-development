@@ -156,3 +156,5 @@ app.use('/', spotsRoute);
 const placesRoutes = require("./routes/places");
 app.use("/places", placesRoutes);
 
+const questRoutes = require("./routes/quest");
+app.use("/quest", questRoutes);

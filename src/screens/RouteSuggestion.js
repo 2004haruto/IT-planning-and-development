@@ -3,10 +3,9 @@ import {
   View,
   Text,
   TextInput,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
   StyleSheet,
-  FlatList,
 } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import * as Location from "expo-location";
@@ -19,7 +18,7 @@ export default function RouteSuggestionScreen({ navigation }) {
   const [suggestions, setSuggestions] = useState([]);
   const [selectedCoords, setSelectedCoords] = useState(null);
 
-  // 入力に応じてGoogleプレイス予測
+  // 入力で予測変換候補を取得
   useEffect(() => {
     if (!departure || departure === "現在地") {
       setSuggestions([]);
@@ -44,7 +43,7 @@ export default function RouteSuggestionScreen({ navigation }) {
     return () => clearTimeout(delayDebounce);
   }, [departure]);
 
-  // プレイスIDから座標取得
+  // プレイスID → 座標取得
   const fetchCoordsFromPlaceId = async (placeId) => {
     const res = await fetch(
       `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=geometry&key=${GOOGLE_PLACES_API_KEY}`
@@ -63,28 +62,37 @@ export default function RouteSuggestionScreen({ navigation }) {
         return;
       }
       const location = await Location.getCurrentPositionAsync({});
-      setDeparture("現在地");
-      setSelectedCoords({
+      const coords = {
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
-      });
+      };
+      console.log("📍 現在地:", coords);
+      setDeparture("現在地");
+      setSelectedCoords(coords);
     } catch (error) {
       console.error("現在地取得エラー:", error);
+      alert("現在地の取得に失敗しました。");
     }
   };
 
+  // 検索実行
   const handleSearch = () => {
     if (!spot) return;
 
-    navigation.navigate("RouteGuideScreen", {
-      spot,
-      departure: departure === "現在地" ? selectedCoords : departure,
-    });
+    if (departure === "現在地") {
+      if (!selectedCoords) {
+        alert("現在地の取得が完了していません。もう一度お試しください。");
+        return;
+      }
+      navigation.navigate("RouteGuideScreen", { spot, departure: selectedCoords });
+    } else {
+      navigation.navigate("RouteGuideScreen", { spot, departure });
+    }
   };
 
   return (
     <View style={styles.container}>
-      {/* Header */}
+      {/* ヘッダー */}
       <View style={styles.header}>
         <Text style={styles.title}>AIによるルート提案</Text>
         <TouchableOpacity onPress={useCurrentLocation}>
@@ -105,20 +113,20 @@ export default function RouteSuggestionScreen({ navigation }) {
         }}
       />
 
-      {/* プレイス候補 */}
+      {/* 候補表示 */}
       {suggestions.length > 0 && (
         <FlatList
           data={suggestions}
           keyExtractor={(item) => item.place_id}
           renderItem={({ item }) => (
             <TouchableOpacity
+              style={styles.suggestionItem}
               onPress={async () => {
                 setDeparture(item.description);
                 const coords = await fetchCoordsFromPlaceId(item.place_id);
                 setSelectedCoords(coords);
                 setSuggestions([]);
               }}
-              style={styles.suggestionItem}
             >
               <Text>{item.description}</Text>
             </TouchableOpacity>
