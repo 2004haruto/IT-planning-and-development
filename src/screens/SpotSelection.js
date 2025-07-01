@@ -57,7 +57,6 @@ export default function QuestScreen({ navigation }) {
         setLoading(false);
       }
     };
-
     fetchQuests();
   }, []);
 
