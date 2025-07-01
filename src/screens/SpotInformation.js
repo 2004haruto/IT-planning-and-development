@@ -17,18 +17,13 @@ export default function LocationSpotScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        style={styles.scrollArea}
-        contentContainerStyle={{ paddingBottom: 100 }} // 下部ボタンやナビの余白
-      >
-        {/* トップバー */}
+      <ScrollView style={styles.scrollArea} contentContainerStyle={{ paddingBottom: 100 }}>
         <View style={styles.topBar}>
           <View style={styles.topBarContent}>
             <Text style={styles.topBarTitle}>ロケ地スポット情報</Text>
           </View>
         </View>
 
-        {/* スポット情報 */}
         <View style={styles.section}>
           <View style={styles.sectionTitle}>
             <Text style={styles.sectionTitleMain}>タイトル</Text>
@@ -53,17 +48,12 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {/* 聖地スポット一覧 */}
         {specialSpots.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
             {specialSpots.map((spot, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.spotCard}
-                onPress={() => navigation.navigate("RouteSuggestion", { spot })}
-              >
+              <View key={index} style={styles.spotCard}>
                 <View style={styles.imageContainer}>
                   {spot.image_url ? (
                     <Image source={{ uri: spot.image_url }} style={styles.spotImagePlaceholder} />
@@ -79,27 +69,20 @@ export default function LocationSpotScreen({ navigation }) {
                       ? `${spot.place.prefecture || "都道府県不明"} / ${spot.place.city || "市区町村不明"}`
                       : "場所情報なし"}
                   </Text>
+
+                  <TouchableOpacity
+                    style={styles.questButton}
+                    onPress={() => navigation.navigate("SpotSelection", { spot })}
+                  >
+                    <Text style={styles.questButtonText}>🎯 クエストへ</Text>
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
+              </View>
             ))}
           </View>
         )}
       </ScrollView>
 
-      {/* ボタン群 */}
-      <View style={styles.buttonBar}>
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => navigation.navigate("SpotSelection")}
-        >
-          <Text style={styles.secondaryButtonText}>クエスト</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton}>
-          <Text style={styles.primaryButtonText}>地図を共有する</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* ボトムナビ */}
       <View style={styles.bottomNav}>
         {navTabs.map((tab, i) => (
           <TouchableOpacity
@@ -228,33 +211,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#444",
   },
-  buttonBar: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 12,
-    borderTopColor: "#ddd",
-    borderTopWidth: 1,
-    backgroundColor: "#fff",
-  },
-  secondaryButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: "#eee",
-  },
-  secondaryButtonText: {
-    color: "#333",
-    fontWeight: "bold",
-  },
-  primaryButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 20,
+  questButton: {
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     backgroundColor: "#007aff",
+    borderRadius: 20,
+    alignSelf: "flex-start",
   },
-  primaryButtonText: {
+  questButtonText: {
     color: "white",
-    fontWeight: "bold",
+    fontSize: 12,
+    fontWeight: "600",
   },
   bottomNav: {
     flexDirection: "row",

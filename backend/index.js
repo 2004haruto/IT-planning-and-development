@@ -157,4 +157,6 @@ app.use('/', spotsRoute);
 const placesRoutes = require("./routes/places");
 app.use("/places", placesRoutes);
 
-app.use('/generate-quests', questGenerator);
+
+const questRoutes = require("./routes/quest");
+app.use("/quest", questRoutes);

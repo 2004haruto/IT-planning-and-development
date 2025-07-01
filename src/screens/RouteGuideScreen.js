@@ -22,9 +22,8 @@ const STEP_MODE_ICON = {
   WALKING: "🚶", TRANSIT: "🚆", BUS: "🚌", SUBWAY: "🚇", RAIL: "🚉", FERRY: "⛴", TRAM: "🚋", TROLLEYBUS: "🚎", DEFAULT: "➡️"
 };
 
-const API_KEY = "AIzaSyDfc3L5TCD1xQVNzoenejQ63XEaf7vMizc";
+const API_KEY = "AIzaSyDfc3L5TCD1xQVNzoenejQ63XEaf7vMizc"; // 差し替えてください
 
-// 住所→緯度経度
 const geocode = async (address, apiKey) => {
   const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`);
   const data = await res.json();
@@ -56,7 +55,6 @@ export default function RouteGuideScreen() {
   const [region, setRegion] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // 複数選択対応
   const toggleMode = (mode) => {
     setSelectedModes((prev) =>
       prev.includes(mode)
@@ -70,16 +68,25 @@ export default function RouteGuideScreen() {
       if (!departure || !spot || selectedModes.length === 0) return;
       setLoading(true);
       setRoutesInfo({});
-      // 目的地
-      const destStr = spot.place?.city || spot.place?.prefecture || spot.title;
-      // 出発地・目的地を座標に
-      const startLoc = await geocode(departure, API_KEY);
-      const endLoc = await geocode(destStr, API_KEY);
 
+      const destStr = spot.place?.city || spot.place?.prefecture || spot.title;
+
+      let startLoc;
+      let originStr;
+      if (typeof departure === 'object' && departure.latitude && departure.longitude) {
+        startLoc = departure;
+        originStr = `${departure.latitude},${departure.longitude}`;
+      } else {
+        startLoc = await geocode(departure, API_KEY);
+        originStr = encodeURIComponent(departure);
+      }
+
+      const endLoc = await geocode(destStr, API_KEY);
       if (!startLoc || !endLoc) {
         setLoading(false);
         return;
       }
+
       setMarkers([startLoc, endLoc]);
       setRegion({
         latitude: (startLoc.latitude + endLoc.latitude) / 2,
@@ -88,17 +95,15 @@ export default function RouteGuideScreen() {
         longitudeDelta: Math.abs(startLoc.longitude - endLoc.longitude) * 2.5 || 0.1,
       });
 
-      // 各モードでAPI取得
       const info = {};
       for (const mode of selectedModes) {
-        let url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(departure)}&destination=${encodeURIComponent(destStr)}&mode=${mode}&language=ja&key=${API_KEY}`;
+        const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${encodeURIComponent(destStr)}&mode=${mode}&language=ja&key=${API_KEY}`;
         const res = await fetch(url);
         const data = await res.json();
         if (data.status === "OK" && data.routes[0]) {
           const poly = polyline.decode(data.routes[0].overview_polyline.points);
           const leg = data.routes[0].legs[0];
-          // stepsごとにpolyline（特にtransitモードは必須）
-          let steps = Array.isArray(leg.steps) ? leg.steps.map((s) => ({
+          const steps = Array.isArray(leg.steps) ? leg.steps.map((s) => ({
             instruction: s.html_instructions.replace(/<[^>]+>/g, ''),
             distance: s.distance.text,
             duration: s.duration.text,
@@ -106,6 +111,7 @@ export default function RouteGuideScreen() {
             transit_details: s.transit_details,
             polylineCoords: s.polyline ? polyline.decode(s.polyline.points).map(([lat, lng]) => ({ latitude: lat, longitude: lng })) : []
           })) : [];
+
           info[mode] = {
             coords: poly.map(([lat, lng]) => ({ latitude: lat, longitude: lng })),
             distance: leg.distance.text,
@@ -117,6 +123,7 @@ export default function RouteGuideScreen() {
           info[mode] = null;
         }
       }
+
       setRoutesInfo(info);
       setLoading(false);
     })();
@@ -124,75 +131,49 @@ export default function RouteGuideScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* 地図 */}
       {loading || !region ? (
         <ActivityIndicator style={{ flex: 1 }} size="large" color="#007aff" />
       ) : (
-        <MapView
-          style={{ width: Dimensions.get('window').width, height: 280 }}
-          region={region}
-        >
+        <MapView style={{ width: Dimensions.get('window').width, height: 280 }} region={region}>
           {markers[0] && <Marker coordinate={markers[0]} title="出発地" pinColor="blue" />}
           {markers[1] && <Marker coordinate={markers[1]} title="目的地" pinColor="red" />}
           {selectedModes.map((mode) => {
-            if (!routesInfo[mode] || !routesInfo[mode].coords) return null;
-            // transitは全stepを繋げて一本のPolylineに
-            if (mode === "transit" && routesInfo[mode].steps && Array.isArray(routesInfo[mode].steps)) {
+            const route = routesInfo[mode];
+            if (!route || !route.coords) return null;
+            if (mode === "transit" && route.steps) {
               let allCoords = [];
-              routesInfo[mode].steps.forEach(step => {
-                if (step.polylineCoords && step.polylineCoords.length > 0) {
+              route.steps.forEach(step => {
+                if (step.polylineCoords?.length > 0) {
                   allCoords = allCoords.concat(step.polylineCoords);
                 }
               });
               return (
-                <Polyline
-                  key={mode}
-                  coordinates={allCoords}
-                  strokeWidth={6}
-                  strokeColor={modeColor[mode]}
-                />
+                <Polyline key={mode} coordinates={allCoords} strokeWidth={6} strokeColor={modeColor[mode]} />
               );
             } else {
-              // その他はoverviewの線
               return (
-                <Polyline
-                  key={mode}
-                  coordinates={routesInfo[mode].coords}
-                  strokeWidth={5}
-                  strokeColor={modeColor[mode]}
-                />
+                <Polyline key={mode} coordinates={route.coords} strokeWidth={5} strokeColor={modeColor[mode]} />
               );
             }
           })}
         </MapView>
       )}
 
-      {/* 横スライド式チップ */}
       <View style={{ paddingVertical: 8 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.modeRowScroll}>
           {TRANSPORT_MODES.map((mode) => (
             <TouchableOpacity
               key={mode.key}
-              style={[
-                styles.modeChip,
-                selectedModes.includes(mode.key) && styles.modeChipActive
-              ]}
+              style={[styles.modeChip, selectedModes.includes(mode.key) && styles.modeChipActive]}
               onPress={() => toggleMode(mode.key)}
             >
-              <Text style={[
-                styles.modeIcon,
-                selectedModes.includes(mode.key) && { color: "#fff" }
-              ]}>{mode.icon}</Text>
-              <Text style={[
-                styles.modeLabel,
-                selectedModes.includes(mode.key) && { color: "#fff" }
-              ]}>{mode.label}</Text>
+              <Text style={[styles.modeIcon, selectedModes.includes(mode.key) && { color: "#fff" }]}>{mode.icon}</Text>
+              <Text style={[styles.modeLabel, selectedModes.includes(mode.key) && { color: "#fff" }]}>{mode.label}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
       </View>
 
-      {/* 情報表示（複合step詳細も対応） */}
       <ScrollView style={styles.infoBox}>
         {loading ? (
           <ActivityIndicator color="#007aff" />
@@ -208,21 +189,17 @@ export default function RouteGuideScreen() {
                 <Text style={styles.infoText}>距離：{routesInfo[mode].distance}</Text>
                 <Text style={styles.infoText}>移動時間：{routesInfo[mode].duration}</Text>
                 <Text style={styles.infoTitle}>経路詳細:</Text>
-                {routesInfo[mode].steps && Array.isArray(routesInfo[mode].steps) && routesInfo[mode].steps.length > 0 ? (
-                  routesInfo[mode].steps.map((step, i) => (
-                    <View key={i} style={{ flexDirection: "row", alignItems: "center", marginLeft: 8, flexWrap: "wrap" }}>
-                      <Text style={{ fontSize: 15 }}>{getStepIcon(step)} </Text>
-                      <Text style={styles.infoStep}>
-                        {step.instruction}（{step.distance}/{step.duration}
-                        {step.travel_mode === "TRANSIT" && step.transit_details ?
-                          `｜${step.transit_details.line?.short_name || ""}${step.transit_details.line?.name ? `(${step.transit_details.line.name})` : ""}｜${step.transit_details.departure_stop?.name || ""}→${step.transit_details.arrival_stop?.name || ""}` : ""}
-                        )
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <Text style={styles.infoStep}>経路詳細はありません</Text>
-                )}
+                {routesInfo[mode].steps?.map((step, i) => (
+                  <View key={i} style={{ flexDirection: "row", alignItems: "center", marginLeft: 8, flexWrap: "wrap" }}>
+                    <Text style={{ fontSize: 15 }}>{getStepIcon(step)} </Text>
+                    <Text style={styles.infoStep}>
+                      {step.instruction}（{step.distance}/{step.duration}
+                      {step.travel_mode === "TRANSIT" && step.transit_details ? 
+                        `｜${step.transit_details.line?.short_name || ""}${step.transit_details.line?.name ? `(${step.transit_details.line.name})` : ""}｜${step.transit_details.departure_stop?.name}→${step.transit_details.arrival_stop?.name}` : ""}
+                      )
+                    </Text>
+                  </View>
+                ))}
               </View>
             ) : (
               <Text key={mode} style={{ color: 'red' }}>{modeLabel(mode)}のルート取得不可</Text>
