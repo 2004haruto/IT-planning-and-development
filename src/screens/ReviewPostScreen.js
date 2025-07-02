@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { UserContext } from "../context/UserContext";
 import {
   View,
   Text,
@@ -12,6 +13,7 @@ import {
   Alert,
   KeyboardAvoidingView,
 } from 'react-native';
+import { API_BASE_URL } from "@env";
 
 const navTabs = [
   { icon: '🏠', title: 'ホーム', screen: 'Home' },
@@ -22,21 +24,65 @@ const navTabs = [
 ];
 
 export default function ReviewPostScreen({ style, navigation, route }) {
+  const { user } = useContext(UserContext); 
   const [review, setReview] = useState('');
   const [rating, setRating] = useState(null);
 
   const photo = route.params?.photo;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!review || !rating || !photo) {
       Alert.alert('すべての項目を入力してください');
       return;
     }
+    // user_idだけ取得（スポットIDは無しでOK）
+    const user_id = user?.user_id;
 
-    console.log('投稿内容:', { review, rating, image: photo.uri });
-    Alert.alert('投稿が完了しました！');
-    navigation.navigate('Home');
+    if (!user_id) {
+      Alert.alert('ユーザー情報が取得できませんでした');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('user_id', user_id);
+    formData.append('content', review);
+    formData.append('score', rating);
+    // 投稿できるようにダミーのspot_idを入れておく
+    formData.append('spot_id', 1);
+
+    // 画像をファイルとして追加
+    formData.append('photos', {
+      uri: photo.uri,
+      name: 'review.jpg',
+      type: 'image/jpeg',
+    });
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/posts`, {
+        method: 'POST',
+        body: formData,
+        // Content-Typeは自動で設定
+      });
+      const text = await response.text();
+      console.log("投稿APIレスポンス:", text);
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        Alert.alert('サーバーレスポンスエラー', text);
+        return;
+      }
+      if (response.ok) {
+        Alert.alert('投稿が完了しました！');
+        navigation.navigate('Home');
+      } else {
+        Alert.alert('投稿エラー', data.error || 'サーバーエラー');
+      }
+    } catch (e) {
+      Alert.alert('通信エラー', e.message);
+    }
   };
+
 
   return (
     <SafeAreaView style={styles.safeArea}>

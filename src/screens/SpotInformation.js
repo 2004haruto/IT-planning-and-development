@@ -53,7 +53,13 @@ export default function LocationSpotScreen({ navigation }) {
             <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
             {specialSpots.map((spot, index) => (
-              <View key={index} style={styles.spotCard}>
+               <TouchableOpacity
+                  key={index}
+                  style={styles.spotCard}
+                  activeOpacity={0.8}
+                  // カード全体をタップしたとき（例: スポット詳細画面へ）
+                  onPress={() => navigation.navigate("RouteSuggestion", { spot })}
+                >
                 <View style={styles.imageContainer}>
                   {spot.image_url ? (
                     <Image source={{ uri: spot.image_url }} style={styles.spotImagePlaceholder} />
@@ -77,7 +83,7 @@ export default function LocationSpotScreen({ navigation }) {
                     <Text style={styles.questButtonText}>🎯 クエストへ</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}

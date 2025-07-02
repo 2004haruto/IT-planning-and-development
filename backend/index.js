@@ -4,7 +4,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const moviesRoute = require('./routes/movies'); // TMDb検索ルート
 const questGenerator = require('./routes/questGenerator');
-// const rootApp = require('./root');
+const rootApp = require('./routes/root');
 
 
 const app = express();
@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 app.use('/api/movies', moviesRoute); // /api/movies/search?query=... で利用可能
 app.use(bodyParser.json({ limit: '20mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '20mb' }));
-// app.use('/', rootApp);
+app.use('/', rootApp);
 
 const pool = require('./db');
 
