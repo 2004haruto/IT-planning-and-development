@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRoute } from '@react-navigation/native';
+import { API_BASE_URL } from '@env';
 
 export default function QuestScreen({ navigation }) {
   const route = useRoute();
@@ -24,13 +25,18 @@ export default function QuestScreen({ navigation }) {
     const fetchQuests = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`https://your-api-url.com/api/movies/generate-quests`, {
+        const res = await fetch(`${API_BASE_URL}/quest`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ movieTitle }),
+          body: JSON.stringify({
+            spot_title: movieTitle,
+            scene: '代表的なロケ地シーン（仮）',
+            latitude: 35.0,
+            longitude: 135.0,
+          }),
         });
         const data = await res.json();
-        setQuests(data.quests || []);
+        setQuests(data || []);
       } catch (err) {
         console.error('❌ クエスト取得失敗:', err);
       } finally {
@@ -44,7 +50,6 @@ export default function QuestScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <View style={{ flex: 1 }}>
         <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
-          {/* タブ */}
           <View style={styles.tabGroup}>
             {[
               { icon: '✅', label: '達成済み' },
@@ -60,7 +65,6 @@ export default function QuestScreen({ navigation }) {
             ))}
           </View>
 
-          {/* ヘッダー */}
           <View style={styles.topBar}>
             <View style={styles.topBarContent}>
               <Image source={require('../assets/top0.png')} style={styles.iconLeft} />
@@ -68,7 +72,6 @@ export default function QuestScreen({ navigation }) {
             </View>
           </View>
 
-          {/* AIクエスト */}
           {movieTitle && (
             <View style={styles.section}>
               <Text style={styles.aiQuestTitle}>🎬 {movieTitle} の特別クエスト</Text>
@@ -76,18 +79,19 @@ export default function QuestScreen({ navigation }) {
                 <ActivityIndicator size="small" />
               ) : (
                 quests.map((q, i) => (
-                  <View key={i} style={styles.aiQuestCard}>
+                  <TouchableOpacity
+                    key={i}
+                    style={styles.aiQuestCard}
+                    onPress={() => navigation.navigate('QuestPlayScreen', { quest: q })}
+                  >
                     <Text style={styles.aiQuestCardTitle}>🧩 {q.title}</Text>
-                    <Text style={styles.aiQuestCardText}>📍 {q.description}</Text>
-                    <Text style={styles.aiQuestCardText}>🎯 条件：{q.condition}</Text>
-                    <Text style={styles.aiQuestCardText}>🎁 報酬：{q.reward}</Text>
-                  </View>
+                    <Text style={styles.aiQuestCardText}>📍 {q.task}</Text>
+                  </TouchableOpacity>
                 ))
               )}
             </View>
           )}
 
-          {/* 進行状況 */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>進行状況</Text>
             <Text style={styles.sectionSubtitle}>達成率</Text>
@@ -106,7 +110,6 @@ export default function QuestScreen({ navigation }) {
             </View>
           </View>
 
-          {/* 手動クエスト一覧 */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>クエスト一覧</Text>
             <Text style={styles.sectionSubtitle}>達成済み</Text>
@@ -127,7 +130,6 @@ export default function QuestScreen({ navigation }) {
             ))}
           </View>
 
-          {/* スタンプ一覧 */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>デジタルスタンプ一覧</Text>
             <View style={styles.stampRow}>
@@ -151,7 +153,6 @@ export default function QuestScreen({ navigation }) {
           </View>
         </ScrollView>
 
-        {/* ナビゲーション */}
         <View style={styles.bottomNav}>
           {navTabs.map((tab, i) => (
             <TouchableOpacity
