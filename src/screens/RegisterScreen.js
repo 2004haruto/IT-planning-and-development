@@ -98,11 +98,11 @@ export default function RegisterScreen({ navigation }) {
       />
       <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
-      <Text style={styles.label}>アイコン画像（任意）</Text>
+      {/* <Text style={styles.label}>アイコン画像（任意）</Text>
       {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : null}
       <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
         <Text style={{ color: '#000' }}>画像を選択</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <Text style={styles.label}>興味ジャンル（任意）</Text>
       <TextInput style={styles.input} placeholder="興味のジャンルを入力" value={genre} onChangeText={setGenre} />
