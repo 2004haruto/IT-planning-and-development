@@ -92,6 +92,63 @@ app.get('/users', (req, res) => {
   });
 });
 
+// ユーザー情報の更新
+app.patch('/users/:user_id', (req, res) => {
+  const user_id = req.params.user_id;
+  const { nickname, email, genre } = req.body;
+
+  if (!nickname && !email && !genre) {
+    return res.status(400).json({ error: '更新内容がありません' });
+  }
+
+  const fields = [];
+  const values = [];
+
+  if (nickname) {
+    fields.push('nickname = ?');
+    values.push(nickname);
+  }
+
+  if (email) {
+    fields.push('email = ?');
+    values.push(email);
+  }
+
+  if (genre) {
+    fields.push('genre = ?');
+    values.push(genre);
+  }
+
+  values.push(user_id);
+
+  const sql = `UPDATE user SET ${fields.join(', ')} WHERE user_id = ?`;
+
+  pool.query(sql, values, (err, result) => {
+    if (err) {
+      console.error('ユーザー更新エラー:', err);
+      return res.status(500).json({ error: '更新に失敗しました' });
+    }
+
+    res.json({ message: 'ユーザー情報を更新しました' });
+  });
+});
+
+app.delete('/users/:user_id', (req, res) => {
+  const user_id = req.params.user_id;
+
+  const sql = 'DELETE FROM user WHERE user_id = ?';
+  pool.query(sql, [user_id], (err, result) => {
+    if (err) {
+      console.error('アカウント削除エラー:', err);
+      return res.status(500).json({ error: '削除に失敗しました' });
+    }
+
+    res.json({ message: 'アカウントを削除しました' });
+  });
+});
+
+
+
 // ログイン処理
 app.post('/login', (req, res) => {
   const { email, password } = req.body;
