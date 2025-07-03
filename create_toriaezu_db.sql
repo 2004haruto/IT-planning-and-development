@@ -43,13 +43,26 @@ CREATE TABLE login_sessions (
         ON DELETE CASCADE
 );
 
--- 作品
+-- 作品 追加
 CREATE TABLE creations (
-    creations_id INT AUTO_INCREMENT PRIMARY KEY,
-    title VARCHAR(50) NOT NULL,
-    genre VARCHAR(50) NOT NULL,
-    year DATE NOT NULL
+  creations_id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  poster_path TEXT,
+  release_date DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+--追加
+CREATE TABLE favorite_creations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  creations_id INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY unique_favorite (user_id, creations_id),
+  FOREIGN KEY (user_id) REFERENCES user(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (creations_id) REFERENCES creations(creations_id) ON DELETE CASCADE
+);
+
 
 CREATE TABLE saved_movies (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -126,3 +139,21 @@ CREATE TABLE post_image (
         REFERENCES post(content_id)
         ON DELETE CASCADE
 );
+
+-- 作品お気に入り管理 追加
+CREATE TABLE favorite_creations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    creations_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_favorite (user_id, creations_id),
+    CONSTRAINT fk_fav_user
+        FOREIGN KEY (user_id)
+        REFERENCES user(user_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_fav_creations
+        FOREIGN KEY (creations_id)
+        REFERENCES creations(creations_id)
+        ON DELETE CASCADE
+);
+

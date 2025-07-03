@@ -189,16 +189,113 @@ app.post('/api/saveSpot', (req, res) => {
     return res.status(400).json({ error: 'user_idとtitleは必須です' });
   }
 
-  const sql = `
-    INSERT INTO saved_movies (user_id, title, poster_path, release_date)
-    VALUES (?, ?, ?, ?)
-  `;
-  pool.query(sql, [user_id, title, poster_path, release_date], (err, result) => {
+  // 既存かチェック
+  const checkSql = `SELECT creations_id FROM creations WHERE title = ? LIMIT 1`;
+  pool.query(checkSql, [title], (err, rows) => {
     if (err) {
-      console.error('保存エラー:', err);
-      return res.status(500).json({ error: '保存に失敗しました' });
+      console.error('チェックエラー:', err);
+      return res.status(500).json({ error: 'DBエラー' });
     }
-    res.json({ message: '保存成功', id: result.insertId });
+
+    if (rows.length > 0) {
+      return res.json({ message: '既に存在します', creations_id: rows[0].creations_id });
+    }
+
+    // なければ挿入
+    const insertSql = `
+      INSERT INTO creations (title, poster_path, release_date)
+      VALUES (?, ?, ?)
+    `;
+    pool.query(insertSql, [title, poster_path, release_date], (err, result) => {
+      if (err) {
+        console.error('保存エラー:', err);
+        return res.status(500).json({ error: '保存に失敗しました' });
+      }
+      res.json({ message: '保存成功', creations_id: result.insertId });
+    });
+  });
+});
+
+// 作品のお気に入り登録
+app.post('/favorites', (req, res) => {
+  const { user_id, creations_id } = req.body;
+  if (!user_id || !creations_id) {
+    return res.status(400).json({ error: 'user_idとcreations_idは必須です' });
+  }
+
+  const sql = `
+    INSERT INTO favorite_creations (user_id, creations_id)
+    VALUES (?, ?)
+    ON DUPLICATE KEY UPDATE user_id = user_id
+  `;
+
+  pool.query(sql, [user_id, creations_id], (err, result) => {
+    if (err) {
+      console.error('お気に入り登録エラー:', err);
+      return res.status(500).json({ error: 'お気に入り登録に失敗しました' });
+    }
+    res.json({ message: 'お気に入り登録完了' });
+  });
+});
+
+// 作品のお気に入り解除（POST に変更）
+app.post('/favorites/remove', (req, res) => {
+  const { user_id, creations_id } = req.body;
+  if (!user_id || !creations_id) {
+    return res.status(400).json({ error: 'user_idとcreations_idは必須です' });
+  }
+
+  const sql = `DELETE FROM favorite_creations WHERE user_id = ? AND creations_id = ?`;
+  pool.query(sql, [user_id, creations_id], (err, result) => {
+    if (err) {
+      console.error('お気に入り解除エラー:', err);
+      return res.status(500).json({ error: 'お気に入り解除に失敗しました' });
+    }
+    res.json({ message: 'お気に入りを解除しました' });
+  });
+});
+
+// 特定ユーザーのお気に入り一覧取得
+app.get('/favorites/:user_id', (req, res) => {
+  const user_id = req.params.user_id;
+
+  const sql = `
+    SELECT c.*
+    FROM favorite_creations f
+    JOIN creations c ON f.creations_id = c.creations_id
+    WHERE f.user_id = ?
+  `;
+
+  pool.query(sql, [user_id], (err, results) => {
+    if (err) {
+      console.error('お気に入り取得エラー:', err);
+      return res.status(500).json({ error: 'お気に入り取得に失敗しました' });
+    }
+    res.json(results);
+  });
+});
+
+// 特定作品がお気に入りかどうか確認する
+app.post('/api/check_favorite', (req, res) => {
+  const { user_id, creations_id } = req.body;
+
+  if (!user_id || !creations_id) {
+    return res.status(400).json({ error: 'user_idとcreations_idは必須です' });
+  }
+
+  const sql = `
+    SELECT 1 FROM favorite_creations
+    WHERE user_id = ? AND creations_id = ?
+    LIMIT 1
+  `;
+
+  pool.query(sql, [user_id, creations_id], (err, results) => {
+    if (err) {
+      console.error('お気に入り確認エラー:', err);
+      return res.status(500).json({ error: '確認に失敗しました' });
+    }
+
+    res.json({ isFavorite: results.length > 0 });
   });
 });
 

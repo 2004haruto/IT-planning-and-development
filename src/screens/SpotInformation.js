@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useRoute } from "@react-navigation/native";
 import {
   SafeAreaView,
@@ -9,11 +9,91 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  Alert,
 } from "react-native";
+import { UserContext } from "../context/UserContext";
+import { API_BASE_URL } from "@env";
 
 export default function LocationSpotScreen({ navigation }) {
   const route = useRoute();
+  const { user } = useContext(UserContext);
   const { movie, specialSpots = [] } = route.params || {};
+
+  const [isFavorited, setIsFavorited] = useState(false);
+
+  useEffect(() => {
+    const checkFavorite = async () => {
+      if (!user?.user_id || !movie?.creations_id) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/check_favorite`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: user.user_id, creations_id: movie.creations_id }),
+        });
+        const data = await res.json();
+        if (res.ok && data.isFavorite) {
+          setIsFavorited(true);
+        }
+      } catch (err) {
+        console.error("お気に入り確認エラー:", err);
+      }
+    };
+    checkFavorite();
+  }, [user?.user_id, movie?.creations_id]);
+
+  const toggleFavorite = async () => {
+    if (!user?.user_id || !movie?.title) {
+      Alert.alert("エラー", "ユーザーIDまたは作品情報が不足しています");
+      return;
+    }
+
+    try {
+      const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          release_date: movie.release_date,
+        }),
+      });
+
+      const saveData = await saveRes.json();
+      const creations_id = saveData.creations_id;
+
+      if (!creations_id) {
+        Alert.alert("エラー", "作品IDの取得に失敗しました");
+        return;
+      }
+
+      const endpoint = isFavorited ? "/favorites/remove" : "/favorites";
+      const method = "POST";
+
+      const favRes = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          creations_id,
+        }),
+      });
+
+      const favData = await favRes.json();
+      if (favRes.ok) {
+        setIsFavorited(!isFavorited);
+        Alert.alert(
+          !isFavorited ? "お気に入り追加" : "お気に入り解除",
+          favData.message
+        );
+      } else {
+        Alert.alert("エラー", favData?.error || "お気に入り処理に失敗しました");
+      }
+    } catch (err) {
+      console.error("通信エラー:", err);
+      Alert.alert("エラー", "通信エラーが発生しました");
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -25,10 +105,13 @@ export default function LocationSpotScreen({ navigation }) {
         </View>
 
         <View style={styles.section}>
-          <View style={styles.sectionTitle}>
+          <View style={styles.titleRow}>
             <Text style={styles.sectionTitleMain}>タイトル</Text>
-            <Text style={styles.sectionSubtitle}>詳細な説明</Text>
+            <TouchableOpacity onPress={toggleFavorite} style={styles.favoriteButton}>
+              <Text style={styles.favoriteIcon}>{isFavorited ? "♥" : "♡"}</Text>
+            </TouchableOpacity>
           </View>
+          <Text style={styles.sectionSubtitle}>詳細な説明</Text>
           <View style={styles.article}>
             <View style={styles.imageContainer}>
               {movie?.poster_path ? (
@@ -50,16 +133,15 @@ export default function LocationSpotScreen({ navigation }) {
 
         {specialSpots.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
+            <Text style={styles.sectionTitleMain}>🎮 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
             {specialSpots.map((spot, index) => (
-               <TouchableOpacity
-                  key={index}
-                  style={styles.spotCard}
-                  activeOpacity={0.8}
-                  // カード全体をタップしたとき（例: スポット詳細画面へ）
-                  onPress={() => navigation.navigate("RouteSuggestion", { spot })}
-                >
+              <TouchableOpacity
+                key={index}
+                style={styles.spotCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate("RouteSuggestion", { spot })}
+              >
                 <View style={styles.imageContainer}>
                   {spot.image_url ? (
                     <Image source={{ uri: spot.image_url }} style={styles.spotImagePlaceholder} />
@@ -75,7 +157,6 @@ export default function LocationSpotScreen({ navigation }) {
                       ? `${spot.place.prefecture || "都道府県不明"} / ${spot.place.city || "市区町村不明"}`
                       : "場所情報なし"}
                   </Text>
-
                   <TouchableOpacity
                     style={styles.questButton}
                     onPress={() => navigation.navigate("SpotSelection", { spot })}
@@ -115,7 +196,7 @@ const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
   { icon: "🗺️", title: "マップ" },
-  { icon: "🧭", title: "クエスト" },
+  { icon: "🧑‍🛍️", title: "クエスト" },
   { icon: "⚙️", title: "設定" },
 ];
 
@@ -157,8 +238,17 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  sectionTitle: {
-    marginBottom: 8,
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  favoriteButton: {
+    padding: 4,
+  },
+  favoriteIcon: {
+    fontSize: 20,
+    color: "#ff3366",
   },
   sectionTitleMain: {
     fontSize: 16,
