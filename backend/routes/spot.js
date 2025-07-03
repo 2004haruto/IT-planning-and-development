@@ -13,8 +13,8 @@ if (!GEMINI_API_KEY || !UNSPLASH_ACCESS_KEY) {
 }
 
 // 🔧 OpenAI関連（コメントアウトして残す）
-// const { OpenAI } = require('openai');
-// const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const { OpenAI } = require('openai');
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // ✅ Unsplash 画像検索
 async function fetchSpotImage(query) {

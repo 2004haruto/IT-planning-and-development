@@ -1,12 +1,50 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Platform, SafeAreaView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  Platform,
+  SafeAreaView,
+  ActivityIndicator,
+} from 'react-native';
+import { useRoute } from '@react-navigation/native';
 
 export default function QuestScreen({ navigation }) {
+  const route = useRoute();
+  const { movieTitle } = route.params || {};
+
+  const [quests, setQuests] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!movieTitle) return;
+    const fetchQuests = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(`https://your-api-url.com/api/movies/generate-quests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ movieTitle }),
+        });
+        const data = await res.json();
+        setQuests(data.quests || []);
+      } catch (err) {
+        console.error('❌ クエスト取得失敗:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchQuests();
+  }, [movieTitle]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={{ flex: 1 }}>
         <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
-          {/* タブグループ */}
+          {/* タブ */}
           <View style={styles.tabGroup}>
             {[
               { icon: '✅', label: '達成済み' },
@@ -30,6 +68,25 @@ export default function QuestScreen({ navigation }) {
             </View>
           </View>
 
+          {/* AIクエスト */}
+          {movieTitle && (
+            <View style={styles.section}>
+              <Text style={styles.aiQuestTitle}>🎬 {movieTitle} の特別クエスト</Text>
+              {loading ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                quests.map((q, i) => (
+                  <View key={i} style={styles.aiQuestCard}>
+                    <Text style={styles.aiQuestCardTitle}>🧩 {q.title}</Text>
+                    <Text style={styles.aiQuestCardText}>📍 {q.description}</Text>
+                    <Text style={styles.aiQuestCardText}>🎯 条件：{q.condition}</Text>
+                    <Text style={styles.aiQuestCardText}>🎁 報酬：{q.reward}</Text>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+
           {/* 進行状況 */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>進行状況</Text>
@@ -49,7 +106,7 @@ export default function QuestScreen({ navigation }) {
             </View>
           </View>
 
-          {/* クエスト一覧 */}
+          {/* 手動クエスト一覧 */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>クエスト一覧</Text>
             <Text style={styles.sectionSubtitle}>達成済み</Text>
@@ -94,7 +151,7 @@ export default function QuestScreen({ navigation }) {
           </View>
         </ScrollView>
 
-        {/* 統一ボトムナビ（画面下に固定） */}
+        {/* ナビゲーション */}
         <View style={styles.bottomNav}>
           {navTabs.map((tab, i) => (
             <TouchableOpacity
@@ -138,11 +195,39 @@ const styles = StyleSheet.create({
   topBarContent: { flexDirection: 'row', alignItems: 'center', padding: 12 },
   iconLeft: { width: 24, height: 24, marginRight: 8 },
   topTitle: { fontSize: 20, fontWeight: '500' },
-  section: { padding: 12 },
+  section: { padding: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '500' },
   sectionSubtitle: { fontSize: 12, color: '#666', marginBottom: 8 },
+  aiQuestTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12, color: '#007aff' },
+  aiQuestCard: {
+    backgroundColor: '#f9f9f9',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  aiQuestCardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 6 },
+  aiQuestCardText: { fontSize: 13, color: '#333', marginTop: 2 },
   metricsRow: { flexDirection: 'row', gap: 8 },
-  metricBox: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 12, width: 100 },
+  metricBox: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 10,
+    padding: 14,
+    width: 100,
+    backgroundColor: '#fefefe',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.03,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
+  },
   metricLabel: { fontSize: 12, color: '#666' },
   metricData: { fontSize: 20, fontWeight: '500' },
   metricChange: { fontSize: 14 },
