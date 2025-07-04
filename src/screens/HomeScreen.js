@@ -129,7 +129,7 @@ export default function SceneWalkApp({ navigation }) {
               else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
               else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
               else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
-              else if (tab.title === "設定") navigation.navigate("MyPageScreen");
+              else if (tab.title === "設定") navigation.navigate("Profile");
             }}
             style={styles.tab}
           >

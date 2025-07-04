@@ -13,6 +13,7 @@ import QuestScreen from './src/screens/QuestScreen';
 import ReviewPostScreen from './src/screens/ReviewPostScreen';
 import FavoriteSpotsScreen from './src/screens/FavoriteSpotScreen';
 import QuestPlayScreen from './src/screens/QuestPlayScreen';
+import Profile from './src/screens/Profile';
 import { UserProvider } from './src/context/UserContext';
 import MyPageScreen from './src/screens/MyPageScreen';  
 
@@ -36,7 +37,7 @@ export default function App() {
         <Stack.Screen name="ReviewPostScreen" component={ReviewPostScreen} />
         <Stack.Screen name="FavoriteSpotScreen" component={FavoriteSpotsScreen} />
         <Stack.Screen name="QuestPlayScreen" component={QuestPlayScreen} />
-        <Stack.Screen name="MyPageScreen" component={MyPageScreen} />
+        <Stack.Screen name="Profile" component={Profile} />
       </Stack.Navigator>
     </NavigationContainer>
     </UserProvider>

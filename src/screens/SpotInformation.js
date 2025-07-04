@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useFocusEffect, useRoute } from "@react-navigation/native";
+import React, { useContext, useEffect, useState } from "react";
+import { useRoute } from "@react-navigation/native";
 import {
   SafeAreaView,
   ScrollView,
@@ -10,6 +12,8 @@ import {
   StyleSheet,
   Platform,
 } from "react-native";
+import { API_BASE_URL } from "@env";
+import { UserContext } from "../context/UserContext";
 import { API_BASE_URL } from "@env";
 
 export default function LocationSpotScreen({ navigation }) {
@@ -33,6 +37,84 @@ export default function LocationSpotScreen({ navigation }) {
       if (spot_id) fetchReviews();
     }, [spot_id])
   );
+  const { user } = useContext(UserContext);
+  const { movie, specialSpots = [] } = route.params || {};
+
+  const [isFavorited, setIsFavorited] = useState(false);
+
+  useEffect(() => {
+    const checkFavorite = async () => {
+      if (!user?.user_id || !movie?.creations_id) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/check_favorite`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: user.user_id, creations_id: movie.creations_id }),
+        });
+        const data = await res.json();
+        if (res.ok && data.isFavorite) {
+          setIsFavorited(true);
+        }
+      } catch (err) {
+        console.error("お気に入り確認エラー:", err);
+      }
+    };
+    checkFavorite();
+  }, [user?.user_id, movie?.creations_id]);
+
+  const toggleFavorite = async () => {
+    if (!user?.user_id || !movie?.title) {
+      Alert.alert("エラー", "ユーザーIDまたは作品情報が不足しています");
+      return;
+    }
+
+    try {
+      const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          release_date: movie.release_date,
+        }),
+      });
+
+      const saveData = await saveRes.json();
+      const creations_id = saveData.creations_id;
+
+      if (!creations_id) {
+        Alert.alert("エラー", "作品IDの取得に失敗しました");
+        return;
+      }
+
+      const endpoint = isFavorited ? "/favorites/remove" : "/favorites";
+      const method = "POST";
+
+      const favRes = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          creations_id,
+        }),
+      });
+
+      const favData = await favRes.json();
+      if (favRes.ok) {
+        setIsFavorited(!isFavorited);
+        Alert.alert(
+          !isFavorited ? "お気に入り追加" : "お気に入り解除",
+          favData.message
+        );
+      } else {
+        Alert.alert("エラー", favData?.error || "お気に入り処理に失敗しました");
+      }
+    } catch (err) {
+      console.error("通信エラー:", err);
+      Alert.alert("エラー", "通信エラーが発生しました");
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -153,6 +235,7 @@ export default function LocationSpotScreen({ navigation }) {
               else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
               else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
               else if (tab.title === "設定") navigation.navigate("MypageScreen");
+              else if (tab.title === "設定") navigation.navigate("Profile");
             }}
             style={styles.tab}
           >
