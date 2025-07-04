@@ -17,6 +17,7 @@ export default function LocationListScreen() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [source, setSource] = useState("tmdb"); // ⭐️ 追加：TMDB or anilist
   const navigation = useNavigation();
   const { user } = useContext(UserContext);
   const route = useRoute();
@@ -32,7 +33,7 @@ export default function LocationListScreen() {
     if (!searchText) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(searchText)}`);
+      const res = await fetch(`${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(searchText)}&source=${source}`);
       const data = await res.json();
       setResults(data);
     } catch (err) {
@@ -42,43 +43,47 @@ export default function LocationListScreen() {
   };
 
   const handleMoviePress = async (movie) => {
-  try {
-    // ① 映画情報保存
-    await fetch(`${API_BASE_URL}/api/saveSpot`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: user.user_id,
-        title: movie.title,
-        poster_path: movie.poster_path,
-        release_date: movie.release_date,
-      }),
-    });
+    try {
+      const title = movie.title || movie.title?.romaji || movie.title?.english;
+      const poster_path = movie.poster_path || movie.coverImage?.large || null;
+      const release_date = movie.release_date || "アニメ（公開日不明）";
 
-    // ② GPT API 呼び出しで聖地候補を取得
-    const res = await fetch(`${API_BASE_URL}/special_spots`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_interest: movie.title }),
-    });
-    const spotData = await res.json();
-    const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
+      // ① 映画情報保存
+      await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title,
+          poster_path,
+          release_date,
+        }),
+      });
 
-    // ③ SpotInformation 画面へ遷移
-    navigation.navigate("SpotInformation", {
-      movie,
-      specialSpots,
-    });
-  } catch (error) {
-    console.error("保存または取得失敗:", error);
-  }
-};
+      // ② GPT API 呼び出しで聖地候補を取得
+      const res = await fetch(`${API_BASE_URL}/special_spots`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_interest: title }),
+      });
+      const spotData = await res.json();
+      const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
+
+      // ③ SpotInformation 画面へ遷移
+      navigation.navigate("SpotInformation", {
+        movie: { title, poster_path, release_date },
+        specialSpots,
+      });
+    } catch (error) {
+      console.error("保存または取得失敗:", error);
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
       <View style={styles.topBar}>
         <View style={styles.topContent}>
-          <Text style={styles.title}>映画検索</Text>
+          <Text style={styles.title}>映画 / アニメ検索</Text>
         </View>
       </View>
 
@@ -94,30 +99,51 @@ export default function LocationListScreen() {
           />
         </View>
         <Text style={styles.info}>例: 君の名は</Text>
+
+        {/* ⭐️ 追加：検索対象切り替え */}
+        <View style={{ flexDirection: "row", marginTop: 10 }}>
+          <TouchableOpacity onPress={() => setSource("tmdb")} style={[styles.switchButton, source === "tmdb" && styles.selected]}>
+            <Text>🎬 映画</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setSource("anilist")} style={[styles.switchButton, source === "anilist" && styles.selected]}>
+            <Text>📺 アニメ</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.section}>
         {loading ? (
           <ActivityIndicator size="large" />
         ) : (
-          results.map((movie, idx) => (
-            <TouchableOpacity key={idx} onPress={() => handleMoviePress(movie)}>
-              <View style={styles.card}>
-                <View style={styles.imageContainer}>
-                  <Image
-                    source={{ uri: `https://image.tmdb.org/t/p/w500${movie.poster_path}` }}
-                    style={{ width: "100%", height: 164 }}
-                  />
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>{movie.title}</Text>
+          results.map((movie, idx) => {
+            const title = movie.title?.romaji || movie.title?.english || movie.title || "タイトル不明";
+            const imageUri = movie.poster_path
+              ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+              : movie.coverImage?.large;
+
+            return (
+              <TouchableOpacity key={idx} onPress={() => handleMoviePress(movie)}>
+                <View style={styles.card}>
+                  <View style={styles.imageContainer}>
+                    {imageUri && (
+                      <Image
+                        source={{ uri: imageUri }}
+                        style={{ width: "100%", height: 164 }}
+                      />
+                    )}
+                    <View style={styles.tag}>
+                      <Text style={styles.tagText}>{title}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.textContent}>
+                    <Text style={styles.subtitle}>
+                      {movie.release_date || movie.startDate?.year || ""}
+                    </Text>
                   </View>
                 </View>
-                <View style={styles.textContent}>
-                  <Text style={styles.subtitle}>{movie.release_date}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))
+              </TouchableOpacity>
+            );
+          })
         )}
       </View>
     </ScrollView>
@@ -165,4 +191,16 @@ const styles = StyleSheet.create({
   tagText: { fontSize: 12, fontWeight: "500" },
   textContent: { padding: 8 },
   subtitle: { fontSize: 16, fontWeight: "500" },
+  switchButton: {
+    flex: 1,
+    alignItems: "center",
+    padding: 8,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    marginRight: 4,
+    borderRadius: 6,
+  },
+  selected: {
+    backgroundColor: "#d0f0ff",
+  },
 });
