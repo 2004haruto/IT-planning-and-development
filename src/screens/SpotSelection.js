@@ -14,9 +14,12 @@ import { API_BASE_URL } from '@env';
 
 export default function QuestScreen({ navigation }) {
   const route = useRoute();
-  const { spot } = route.params || {};
+  const { spot, spot_id } = route.params;
+
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
+
+console.log("SpotSelection側で受け取ったspot_id:", spot_id);
 
   useEffect(() => {
     const fetchQuests = async () => {
@@ -119,7 +122,14 @@ export default function QuestScreen({ navigation }) {
       <View style={styles.buttonWrapper}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('QuestPlayScreen' , { quest: quests[0] })}
+          onPress={() =>
+            navigation.navigate('QuestPlayScreen', {
+              quest: quests[0],
+              spot_title: spot.title,
+              spot_id: spot.spot_id,
+            })
+          }
+
         >
           <Text style={styles.primaryText}>クエストを開始</Text>
         </TouchableOpacity>

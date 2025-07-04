@@ -2,8 +2,14 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 require('dotenv').config();
+const pool = require('../db');
 
-if (!process.env.GEMINI_API_KEY || !process.env.UNSPLASH_ACCESS_KEY || !process.env.OPENAI_API_KEY || !process.env.GOOGLE_MAPS_API_KEY) {
+if (
+  !process.env.GEMINI_API_KEY ||
+  !process.env.UNSPLASH_ACCESS_KEY ||
+  !process.env.OPENAI_API_KEY ||
+  !process.env.GOOGLE_MAPS_API_KEY
+) {
   throw new Error('❌ .env に必要なAPIキーが設定されていません');
 }
 
@@ -88,23 +94,41 @@ router.post('/', async (req, res) => {
 
     const rawParsed = JSON.parse(jsonText);
 
-    const formatted = await Promise.all(
-      rawParsed.map(async (spot) => {
-        const { title, scene, place } = spot;
-        const image_url = await searchUnsplash(`${title} ${scene} ${place.city} ${place.prefecture}`);
-        const { latitude, longitude } = await geocodeLocation(place.prefecture, place.city);
+    const formatted = [];
 
-        return {
-          title,
-          scene,
-          place,
-          spot_title: title,
-          latitude,
-          longitude,
-          image_url,
-        };
-      })
-    );
+    for (const spot of rawParsed) {
+      const { title, scene, place } = spot;
+      const image_url = await searchUnsplash(`${title} ${scene} ${place.city} ${place.prefecture}`);
+      const { latitude, longitude } = await geocodeLocation(place.prefecture, place.city);
+      const domicile = `${place.prefecture}${place.city}`;
+
+      // creationsテーブルに挿入（存在チェック付き）
+      const [creationResult] = await pool.promise().query(
+        `INSERT INTO creations (title, genre, year)
+         VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE creations_id = LAST_INSERT_ID(creations_id)`,
+        [title, '不明', new Date().toISOString().split('T')[0]]
+      );
+      const creations_id = creationResult.insertId;
+
+      // spotテーブルに挿入
+      const [spotResult] = await pool.promise().query(
+        `INSERT INTO spot (creations_id, name, domicile, latitude, longitude, scene)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [creations_id, title, domicile, latitude, longitude, scene]
+      );
+
+      formatted.push({
+        spot_id: spotResult.insertId,
+        title,
+        spot_title: title,
+        scene,
+        place,
+        latitude,
+        longitude,
+        image_url,
+      });
+    }
 
     res.json({ spots: formatted });
   } catch (error) {

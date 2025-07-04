@@ -160,3 +160,6 @@ app.use("/places", placesRoutes);
 
 const questRoutes = require("./routes/quest");
 app.use("/quest", questRoutes);
+
+const reviewRoutes = require('./routes/reviews');
+app.use('/reviews', reviewRoutes); 

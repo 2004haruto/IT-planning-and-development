@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-na
 import * as ImagePicker from 'expo-image-picker';
 
 export default function QuestPlayScreen({ route, navigation }) {
-  const { quest } = route.params || {};
+  const { quest, spot_title, spot_id } = route.params || {};
   const [photo, setPhoto] = useState(null);
 
   // カメラで写真を撮る
@@ -29,6 +29,14 @@ export default function QuestPlayScreen({ route, navigation }) {
     <View style={styles.container}>
       <Text style={styles.questTitle}>{quest?.title || 'クエスト名未設定'}</Text>
       <Text style={styles.questTask}>{quest?.task || 'クエスト内容未設定'}</Text>
+      
+      {spot_title && (
+        <Text style={styles.spotInfo}>🎬 スポット: {spot_title}</Text>
+      )}
+
+      {spot_id && (
+        <Text style={styles.spotInfo}>🆔 スポットID: {spot_id}</Text>
+      )}
 
       {!photo ? (
         <View style={[styles.preview, styles.center]}>
@@ -45,7 +53,12 @@ export default function QuestPlayScreen({ route, navigation }) {
       {photo && (
         <TouchableOpacity
           style={[styles.button, { backgroundColor: 'green' }]}
-          onPress={() => navigation.navigate('ReviewPostScreen', { photo })}
+          onPress={() => navigation.navigate('ReviewPostScreen', {
+            photo,
+            spot_id,
+            spot_title,
+            quest_title: quest?.title,
+          })}
         >
           <Text style={styles.buttonText}>📩 提出</Text>
         </TouchableOpacity>
@@ -68,6 +81,7 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center', alignItems: 'center' },
   questTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 4 },
   questTask: { fontSize: 14, color: 'gray', marginBottom: 8 },
+  spotInfo: { fontSize: 12, color: '#555', marginBottom: 4 },
   preview: {
     height: 300,
     borderRadius: 10,
