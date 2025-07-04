@@ -4,46 +4,38 @@ const axios = require('axios');
 require('dotenv').config();
 const pool = require('../db');
 
-if (
-  !process.env.GEMINI_API_KEY ||
-  !process.env.UNSPLASH_ACCESS_KEY ||
-  !process.env.OPENAI_API_KEY ||
-  !process.env.GOOGLE_MAPS_API_KEY
-) {
-  throw new Error('❌ .env に必要なAPIキーが設定されていません');
-}
-
 const { OpenAI } = require('openai');
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// Unsplash画像取得
-async function searchUnsplash(query) {
-  try {
-    const res = await axios.get('https://api.unsplash.com/search/photos', {
-      params: {
-        query,
-        per_page: 1,
-        orientation: 'landscape',
-      },
-      headers: {
-        Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}`,
-      },
-    });
+const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
+const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
 
+if (!UNSPLASH_ACCESS_KEY || !GOOGLE_MAPS_API_KEY || !process.env.OPENAI_API_KEY) {
+  throw new Error('❌ .env に必要なAPIキーが設定されていません');
+}
+
+// Unsplash画像取得
+async function fetchImageFromUnsplash(keyword) {
+  try {
+    const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(keyword)}&client_id=${UNSPLASH_ACCESS_KEY}&per_page=1&orientation=landscape`;
+    const res = await axios.get(url);
     return res.data.results?.[0]?.urls?.regular || 'https://via.placeholder.com/800x600?text=No+Image';
   } catch (err) {
-    console.error('❌ Unsplash API error:', err.message);
+    console.error(`画像取得エラー（${keyword}）:`, err.message);
     return 'https://via.placeholder.com/800x600?text=Error';
   }
 }
 
 // Google Mapsで緯度経度取得
-async function geocodeLocation(prefecture, city) {
+async function geocodeLocation(prefecture, city, exact_place) {
+  const locationQuery = `${exact_place || ''} ${city || ''} ${prefecture || ''}`.trim();
+  if (!locationQuery) return { latitude: null, longitude: null };
+
   try {
     const res = await axios.get('https://maps.googleapis.com/maps/api/geocode/json', {
       params: {
-        address: `${prefecture}${city}`,
-        key: process.env.GOOGLE_MAPS_API_KEY,
+        address: locationQuery,
+        key: GOOGLE_MAPS_API_KEY,
       },
     });
 
@@ -58,25 +50,28 @@ async function geocodeLocation(prefecture, city) {
   }
 }
 
+// ロケ地生成ルート
 router.post('/', async (req, res) => {
   const user_interest = req.body.user_interest?.trim() || '人気の映画・アニメ';
 
-  const prompt = `
-「${user_interest}」に関する日本国内の映画やアニメのロケ地を2つ紹介してください。
+ const prompt = `
+「${user_interest}」に関する**実在のロケ地**を2つ紹介してください。
+※「君の名は」など日本の作品では、日本国内の実在するロケ地を優先してください。
 
-各ロケ地について、以下の形式のJSONで出力してください：
+以下の形式でJSON配列で出力してください：
 
 [
   {
     "title": "作品タイトル（例：君の名は）",
     "place": {
-      "prefecture": "都道府県名（例：東京都）",
+      "prefecture": "国・都道府県名（例：東京都）",
       "city": "市区町村名（例：新宿区）"
     },
-    "scene": "その場所が登場する具体的なシーンの説明（例：二人が初めて出会う階段のシーン）"
+    "scene": "その場所が登場する具体的なシーンの説明（例：階段で出会うシーン）"
   }
 ]
-※出力はJSON形式のみで、文章の説明や補足は一切不要です。
+※ダミーや空想上の地名は禁止です。
+※JSON形式以外の文章、補足説明は禁止です。
 `;
 
   try {
@@ -93,16 +88,18 @@ router.post('/', async (req, res) => {
     if (!jsonText.startsWith("[")) throw new Error("GPT出力がJSON配列で始まっていません");
 
     const rawParsed = JSON.parse(jsonText);
-
     const formatted = [];
 
     for (const spot of rawParsed) {
       const { title, scene, place } = spot;
-      const image_url = await searchUnsplash(`${title} ${scene} ${place.city} ${place.prefecture}`);
-      const { latitude, longitude } = await geocodeLocation(place.prefecture, place.city);
-      const domicile = `${place.prefecture}${place.city}`;
+      const { prefecture, city, exact_place } = place;
+      const fullLocationName = `${exact_place || ''} ${city || ''} ${prefecture || ''}`.trim();
 
-      // creationsテーブルに挿入（存在チェック付き）
+      const image_url = await fetchImageFromUnsplash(`${title} ${fullLocationName} 聖地`);
+      const { latitude, longitude } = await geocodeLocation(prefecture, city, exact_place);
+      const domicile = fullLocationName || '不明';
+
+      // creationsテーブルに挿入（重複回避）
       const [creationResult] = await pool.promise().query(
         `INSERT INTO creations (title, genre, year)
          VALUES (?, ?, ?)
@@ -134,9 +131,8 @@ router.post('/', async (req, res) => {
   } catch (error) {
     console.error('❌ ロケ地処理エラー:', error.message);
     res.status(500).json({
-      error: 'AI出力の解析に失敗しました',
+      error: 'ロケ地の解析に失敗しました',
       detail: error.message,
-      suggestion: 'プロンプト・APIキー・出力形式・モデル名・画像API・位置情報APIの確認をしてください',
     });
   }
 });
