@@ -15,7 +15,7 @@ import FavoriteSpotsScreen from './src/screens/FavoriteSpotScreen';
 import QuestPlayScreen from './src/screens/QuestPlayScreen';
 import Profile from './src/screens/Profile';
 import { UserProvider } from './src/context/UserContext';
-import MyPageScreen from './src/screens/MyPageScreen';  
+
 
 const Stack = createNativeStackNavigator();
 

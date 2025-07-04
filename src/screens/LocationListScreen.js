@@ -42,46 +42,37 @@ export default function LocationListScreen() {
   };
 
   const handleMoviePress = async (movie) => {
-    try {
-      // ① 映画情報保存（spot_idを取得）
-      const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: user.user_id,
-          title: movie.title,
-          poster_path: movie.poster_path,
-          release_date: movie.release_date,
-        }),
-      });
+  try {
+    // ① 映画情報保存
+    await fetch(`${API_BASE_URL}/api/saveSpot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.user_id,
+        title: movie.title,
+        poster_path: movie.poster_path,
+        release_date: movie.release_date,
+      }),
+    });
 
-      const saveData = await saveRes.json();
-      const spot_id = saveData.id;
+    // ② GPT API 呼び出しで聖地候補を取得
+    const res = await fetch(`${API_BASE_URL}/special_spots`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_interest: movie.title }),
+    });
+    const spotData = await res.json();
+    const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
 
-      if (!spot_id) {
-        console.warn("spot_idが取得できませんでした");
-        return;
-      }
-
-      // ② GPT API 呼び出しで聖地候補を取得
-      const res = await fetch(`${API_BASE_URL}/special_spots`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_interest: movie.title }),
-      });
-      const spotData = await res.json();
-      const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
-
-      // ③ SpotInformation 画面へ遷移（spot_id付き）
-      navigation.navigate("SpotInformation", {
-        movie,
-        specialSpots,
-        spot_id,
-      });
-    } catch (error) {
-      console.error("保存または取得失敗:", error);
-    }
-  };
+    // ③ SpotInformation 画面へ遷移
+    navigation.navigate("SpotInformation", {
+      movie,
+      specialSpots,
+    });
+  } catch (error) {
+    console.error("保存または取得失敗:", error);
+  }
+};
 
   return (
     <ScrollView style={styles.container}>

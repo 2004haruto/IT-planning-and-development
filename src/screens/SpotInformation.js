@@ -1,5 +1,3 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { useFocusEffect, useRoute } from "@react-navigation/native";
 import React, { useContext, useEffect, useState } from "react";
 import { useRoute } from "@react-navigation/native";
 import {
@@ -11,32 +9,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  Alert,
 } from "react-native";
-import { API_BASE_URL } from "@env";
 import { UserContext } from "../context/UserContext";
 import { API_BASE_URL } from "@env";
 
 export default function LocationSpotScreen({ navigation }) {
   const route = useRoute();
-  const { movie, specialSpots = [], spot_id } = route.params || {};
-  const [reviews, setReviews] = useState([]);
-
-  console.log("spot_id:", spot_id);
-
-  useFocusEffect(
-    useCallback(() => {
-      const fetchReviews = async () => {
-        try {
-          const res = await fetch(`${API_BASE_URL}/reviews/${spot_id}`);
-          const data = await res.json();
-          setReviews(data);
-        } catch (err) {
-          console.error("口コミ取得エラー:", err);
-        }
-      };
-      if (spot_id) fetchReviews();
-    }, [spot_id])
-  );
   const { user } = useContext(UserContext);
   const { movie, specialSpots = [] } = route.params || {};
 
@@ -126,10 +105,13 @@ export default function LocationSpotScreen({ navigation }) {
         </View>
 
         <View style={styles.section}>
-          <View style={styles.sectionTitle}>
+          <View style={styles.titleRow}>
             <Text style={styles.sectionTitleMain}>タイトル</Text>
-            <Text style={styles.sectionSubtitle}>詳細な説明</Text>
+            <TouchableOpacity onPress={toggleFavorite} style={styles.favoriteButton}>
+              <Text style={styles.favoriteIcon}>{isFavorited ? "♥" : "♡"}</Text>
+            </TouchableOpacity>
           </View>
+          <Text style={styles.sectionSubtitle}>詳細な説明</Text>
           <View style={styles.article}>
             <View style={styles.imageContainer}>
               {movie?.poster_path ? (
@@ -151,7 +133,7 @@ export default function LocationSpotScreen({ navigation }) {
 
         {specialSpots.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitleMain}>🎬 聖地巡礼リスト</Text>
+            <Text style={styles.sectionTitleMain}>🎮 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIが推定したロケ地候補</Text>
             {specialSpots.map((spot, index) => (
               <TouchableOpacity
@@ -175,52 +157,15 @@ export default function LocationSpotScreen({ navigation }) {
                       ? `${spot.place.prefecture || "都道府県不明"} / ${spot.place.city || "市区町村不明"}`
                       : "場所情報なし"}
                   </Text>
-
                   <TouchableOpacity
                     style={styles.questButton}
-                    onPress={() =>
-                      navigation.navigate("SpotSelection", {
-                        spot,
-                        spot_id: spot.spot_id ?? spot_id, // ここで統一
-                      })
-                    }
+                    onPress={() => navigation.navigate("SpotSelection", { spot })}
                   >
                     <Text style={styles.questButtonText}>🎯 クエストへ</Text>
                   </TouchableOpacity>
                 </View>
               </TouchableOpacity>
             ))}
-          </View>
-        )}
-
-        {reviews.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitleMain}>📝 口コミ一覧</Text>
-            {reviews.map((review, idx) => (
-              <View key={idx} style={styles.reviewItem}>
-                <Text style={styles.reviewUser}>{review.username || "匿名ユーザー"}</Text>
-                <Text style={styles.reviewScore}>⭐️ {review.score}</Text>
-                <Text style={styles.reviewContent}>{review.content}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {spot_id && (
-          <View style={{ padding: 16 }}>
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={() =>
-                navigation.navigate("ReviewPostScreen", {
-                  spot_id,
-                  spot_title: movie?.title,
-                  quest_title: "",
-                  movie,
-                })
-              }
-            >
-              <Text style={styles.primaryButtonText}>📝 レビューを書く</Text>
-            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -234,7 +179,6 @@ export default function LocationSpotScreen({ navigation }) {
               else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
               else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
               else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
-              else if (tab.title === "設定") navigation.navigate("MypageScreen");
               else if (tab.title === "設定") navigation.navigate("Profile");
             }}
             style={styles.tab}
@@ -252,7 +196,7 @@ const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
   { icon: "🗺️", title: "マップ" },
-  { icon: "🧭", title: "クエスト" },
+  { icon: "🧑‍🛍️", title: "クエスト" },
   { icon: "⚙️", title: "設定" },
 ];
 
@@ -294,8 +238,17 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  sectionTitle: {
-    marginBottom: 8,
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  favoriteButton: {
+    padding: 4,
+  },
+  favoriteIcon: {
+    fontSize: 20,
+    color: "#ff3366",
   },
   sectionTitleMain: {
     fontSize: 16,
@@ -367,27 +320,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
-  reviewItem: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 8,
-    borderColor: "#ddd",
-    borderWidth: 1,
-  },
-  reviewUser: {
-    fontSize: 14,
-    fontWeight: "bold",
-  },
-  reviewScore: {
-    fontSize: 14,
-    color: "#ffa500",
-  },
-  reviewContent: {
-    fontSize: 13,
-    color: "#333",
-    marginTop: 4,
-  },
   bottomNav: {
     flexDirection: "row",
     borderTopColor: "#ddd",
@@ -404,17 +336,5 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 12,
-  },
-  primaryButton: {
-    backgroundColor: "#007aff",
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 8,
-  },
-  primaryButtonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
   },
 });
