@@ -53,18 +53,6 @@ CREATE TABLE creations (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 追加
- CREATE TABLE favorite_creations (
-   id INT AUTO_INCREMENT PRIMARY KEY,
-   user_id INT NOT NULL,
-   creations_id INT NOT NULL,
-   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-   UNIQUE KEY unique_favorite (user_id, creations_id),
-   FOREIGN KEY (user_id) REFERENCES user(user_id) ON DELETE CASCADE,
-   FOREIGN KEY (creations_id) REFERENCES creations(creations_id) ON DELETE CASCADE
- );
-
-
 CREATE TABLE saved_movies (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
