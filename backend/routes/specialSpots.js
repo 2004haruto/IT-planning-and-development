@@ -53,7 +53,9 @@ async function geocodeLocation(prefecture, city) {
 }
 
 router.post('/', async (req, res) => {
-  const user_interest = req.body.user_interest?.trim() || '人気の映画・アニメ';
+  const user_interest = typeof req.body.user_interest === 'string'
+    ? req.body.user_interest.trim()
+    : '人気の映画・アニメ';
 
   const prompt = `
 「${user_interest}」に関する日本国内の映画やアニメのロケ地を2つ紹介してください。
