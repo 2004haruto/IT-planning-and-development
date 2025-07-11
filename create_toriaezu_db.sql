@@ -158,3 +158,17 @@ CREATE TABLE favorite_creations (
         ON DELETE CASCADE
 );
 
+-- CREATE TABLE creations (
+--   creations_id INT AUTO_INCREMENT PRIMARY KEY,
+--   romaji VARCHAR(255),
+--   english VARCHAR(255),
+--   native VARCHAR(255),
+--   poster_path TEXT,
+--   release_date DATE,
+--   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- );
+
+-- ALTER TABLE creations
+--   ADD COLUMN romaji VARCHAR(255),
+--   ADD COLUMN english VARCHAR(255),
+--   ADD COLUMN native VARCHAR(255);

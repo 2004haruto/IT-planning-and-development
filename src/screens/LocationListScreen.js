@@ -42,42 +42,49 @@ export default function LocationListScreen() {
     setLoading(false);
   };
 
-  const handleMoviePress = async (movie) => {
-    try {
-      const title = movie.title || movie.title?.romaji || movie.title?.english;
-      const poster_path = movie.poster_path || movie.coverImage?.large || null;
-      const release_date = movie.release_date || "アニメ（公開日不明）";
-
-      // ① 映画情報保存
-      await fetch(`${API_BASE_URL}/api/saveSpot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: user.user_id,
-          title,
-          poster_path,
-          release_date,
-        }),
-      });
-
-      // ② GPT API 呼び出しで聖地候補を取得
-      const res = await fetch(`${API_BASE_URL}/special_spots`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_interest: title }),
-      });
-      const spotData = await res.json();
-      const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
-
-      // ③ SpotInformation 画面へ遷移
-      navigation.navigate("SpotInformation", {
-        movie: { title, poster_path, release_date },
-        specialSpots,
-      });
-    } catch (error) {
-      console.error("保存または取得失敗:", error);
-    }
+const handleMoviePress = async (movie) => {
+  const resolveTitle = (titleObj) => {
+    if (typeof titleObj === "string") return titleObj;
+    return titleObj?.english || titleObj?.romaji || titleObj?.native || "タイトル不明";
   };
+
+  try {
+    const title = resolveTitle(movie.title);
+    const poster_path = movie.poster_path || movie.coverImage?.large || null;
+    const release_date = movie.release_date || "アニメ（公開日不明）";
+
+    // ① 映画情報保存
+    await fetch(`${API_BASE_URL}/api/saveSpot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.user_id,
+        title,
+        poster_path,
+        release_date,
+      }),
+    });
+
+    // ② GPT API 呼び出しで聖地候補を取得
+    const res = await fetch(`${API_BASE_URL}/spot_suggestions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }), // ← resolveTitle済みなので安心
+    });
+    const spotData = await res.json();
+    const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
+    const message = spotData.message || ""; 
+
+    // ③ SpotInformation 画面へ遷移
+    navigation.navigate("SpotInformation", {
+      movie,
+      specialSpots,
+      message
+    });
+  } catch (error) {
+    console.error("保存または取得失敗:", error);
+  }
+};
 
   return (
     <ScrollView style={styles.container}>
