@@ -259,7 +259,7 @@ const navTabs = [
   { icon: "🏠", title: "ホーム" },
   { icon: "❤️", title: "お気に入り" },
   { icon: "🗺️", title: "マップ" },
-  { icon: "🧑‍🛍️", title: "クエスト" },
+  { icon: "🧭", title: "クエスト" },
   { icon: "⚙️", title: "設定" },
 ];
 
