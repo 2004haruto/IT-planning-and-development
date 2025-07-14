@@ -106,6 +106,7 @@ CREATE TABLE post (
     user_id INT NOT NULL,
     spot_id INT NOT NULL,
     content VARCHAR(200) NOT NULL,
+    title   VARCHAR(255) NOT NULL,  
     score INT NOT NULL,
     CONSTRAINT fk_post_user
         FOREIGN KEY (user_id)
@@ -149,7 +150,7 @@ CREATE TABLE favorite_creations (
 -- CREATE TABLE creations (
 --   creations_id INT AUTO_INCREMENT PRIMARY KEY,
 --   romaji VARCHAR(255),
---   english VARCHAR(255),
+--   english VARCHAR(255),  
 --   native VARCHAR(255),
 --   poster_path TEXT,
 --   release_date DATE,
