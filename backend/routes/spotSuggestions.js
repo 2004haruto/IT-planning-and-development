@@ -32,6 +32,27 @@ async function fetchImageUrl(query) {
   }
 }
 
+// Google Mapsで緯度経度取得
+async function geocodeLocation(prefecture, city) {
+  try {
+    const res = await axios.get('https://maps.googleapis.com/maps/api/geocode/json', {
+      params: {
+        address: `${prefecture}${city}`,
+        key: process.env.GOOGLE_MAPS_API_KEY,
+      },
+    });
+
+    const loc = res.data.results?.[0]?.geometry?.location;
+    return {
+      latitude: loc?.lat || null,
+      longitude: loc?.lng || null,
+    };
+  } catch (err) {
+    console.error('❌ Google Maps Geocoding error:', err.message);
+    return { latitude: null, longitude: null };
+  }
+}
+
 router.post('/', async (req, res) => {
   const { title } = req.body;
   const resolvedTitle = resolveTitle(title);
@@ -84,18 +105,21 @@ router.post('/', async (req, res) => {
       spots = JSON.parse(rawResponse);
       if (!Array.isArray(spots)) throw new Error('JSON is not array');
 
-      const spotsWithImages = await Promise.all(spots.map(async (spot) => {
+      const spotsWithDetails = await Promise.all(spots.map(async (spot) => {
         const query = `${spot.place?.city || ''} ${spot.place?.prefecture || ''} ${resolvedTitle}`;
-        const imageUrl = await fetchImageUrl(query);
+        const image_url = await fetchImageUrl(query);
+        const { latitude, longitude } = await geocodeLocation(spot.place?.prefecture, spot.place?.city);
+
         return {
           ...spot,
-          image_url: imageUrl || 'https://via.placeholder.com/800x600?text=No+Image',
+          image_url: image_url || 'https://via.placeholder.com/800x600?text=No+Image',
+          location: { latitude, longitude },
         };
       }));
 
       return res.json({
-        spots: spotsWithImages,
-        message: spotsWithImages.length === 0
+        spots: spotsWithDetails,
+        message: spotsWithDetails.length === 0
           ? 'この作品の聖地巡礼スポットは見つかりませんでした。聖地が存在しないか、取得できなかった可能性があります。'
           : '※聖地巡礼は作品の雰囲気を感じ取ってもらうことを目的としています。表示される聖地・画像は実際の聖地と異なる場合があります。',
       });
