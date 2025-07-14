@@ -15,7 +15,7 @@ import { API_BASE_URL } from '@env';
 
 export default function QuestScreen({ navigation }) {
   const route = useRoute();
-  const { spot } = route.params || {};
+  const { spot, creations_id } = route.params || {};
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,6 +23,7 @@ export default function QuestScreen({ navigation }) {
     const fetchQuests = async () => {
       const lat = spot?.latitude || spot?.place?.latitude;
       const lng = spot?.longitude || spot?.place?.longitude;
+        console.log("📌 creations_id:", creations_id);
 
       if (!spot?.title || lat == null || lng == null) {
         console.warn('不正なspotデータ:', spot);
@@ -120,7 +121,12 @@ export default function QuestScreen({ navigation }) {
       <View style={styles.buttonWrapper}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('QuestPlayScreen' , { quest: quests[0] })}
+          onPress={() => navigation.navigate('QuestPlayScreen', {
+            quest: quests[0],
+            creations_id,
+            spot_id: spot?.spot_id,
+          })}
+
         >
           <Text style={styles.primaryText}>クエストを開始</Text>
         </TouchableOpacity>

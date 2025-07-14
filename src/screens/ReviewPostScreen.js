@@ -24,11 +24,12 @@ const navTabs = [
 ];
 
 export default function ReviewPostScreen({ style, navigation, route }) {
-  const { user } = useContext(UserContext); 
+  const { user } = useContext(UserContext);
   const [review, setReview] = useState('');
   const [rating, setRating] = useState(null);
 
   const photo = route.params?.photo;
+  
 
   const handleSubmit = async () => {
     if (!review || !rating || !photo) {
@@ -49,7 +50,12 @@ export default function ReviewPostScreen({ style, navigation, route }) {
     formData.append('score', rating);
     // 投稿できるようにダミーのspot_idを入れておく
     formData.append('spot_id', 1);
-
+    const creations_id = route.params?.creations_id;
+    if (!creations_id) {
+      Alert.alert('作品情報が取得できませんでした');
+      return;
+    }
+    formData.append('creations_id', creations_id);
     // 画像をファイルとして追加
     formData.append('photos', {
       uri: photo.uri,
@@ -59,6 +65,7 @@ export default function ReviewPostScreen({ style, navigation, route }) {
 
     try {
       const response = await fetch(`${API_BASE_URL}/posts`, {
+
         method: 'POST',
         body: formData,
         // Content-Typeは自動で設定

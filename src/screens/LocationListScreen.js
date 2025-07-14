@@ -22,6 +22,7 @@ export default function LocationListScreen() {
   const route = useRoute();
 
   useEffect(() => {
+
     if (route.params?.keyword) {
       setQuery(route.params.keyword);
       handleSearch(route.params.keyword);
@@ -42,37 +43,49 @@ export default function LocationListScreen() {
   };
 
   const handleMoviePress = async (movie) => {
-  try {
-    // ① 映画情報保存
-    await fetch(`${API_BASE_URL}/api/saveSpot`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: user.user_id,
-        title: movie.title,
-        poster_path: movie.poster_path,
-        release_date: movie.release_date,
-      }),
-    });
+    try {
+      // ① 映画情報保存して creations_id を取得
+      const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          release_date: movie.release_date,
+        }),
+      });
 
-    // ② GPT API 呼び出しで聖地候補を取得
-    const res = await fetch(`${API_BASE_URL}/special_spots`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_interest: movie.title }),
-    });
-    const spotData = await res.json();
-    const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
+      const saveData = await saveRes.json();
+      const creations_id = saveData.creations_id;
 
-    // ③ SpotInformation 画面へ遷移
-    navigation.navigate("SpotInformation", {
-      movie,
-      specialSpots,
-    });
-  } catch (error) {
-    console.error("保存または取得失敗:", error);
-  }
-};
+      if (!creations_id) {
+        console.warn("creations_id の取得に失敗しました");
+        return;
+      }
+
+      // ② GPT API 呼び出しで聖地候補を取得
+      const res = await fetch(`${API_BASE_URL}/special_spots`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_interest: movie.title }),
+      });
+      const spotData = await res.json();
+      const specialSpots = Array.isArray(spotData.spots) ? spotData.spots : [];
+
+      // ③ creations_id を movie に追加して渡す
+      navigation.navigate("SpotInformation", {
+        movie: {
+          ...movie,
+          creations_id,
+        },
+        specialSpots,
+      });
+    } catch (error) {
+      console.error("保存または取得失敗:", error);
+    }
+  };
+
 
   return (
     <ScrollView style={styles.container}>
