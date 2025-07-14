@@ -33,7 +33,7 @@ export default function LoginScreen({ navigation }) {
       });
 
       const data = response.data;
-      console.log('ログイン成功:', data);
+      console.log('ログイン成功:');
 
       // nickname 含む必要データをセット
       setUser({
