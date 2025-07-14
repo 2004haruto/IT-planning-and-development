@@ -185,36 +185,62 @@ app.post('/login', (req, res) => {
 
 app.post('/api/saveSpot', (req, res) => {
   const { user_id, title, poster_path, release_date } = req.body;
-  if (!user_id || !title) {
-    return res.status(400).json({ error: 'user_idとtitleは必須です' });
+
+  if (!user_id || !title || typeof title !== 'object') {
+    return res.status(400).json({ error: 'user_idとtitle（romaji等）は必須です' });
   }
 
-  // 既存かチェック
-  const checkSql = `SELECT creations_id FROM creations WHERE title = ? LIMIT 1`;
-  pool.query(checkSql, [title], (err, rows) => {
+  const { romaji, english, native } = title;
+  console.log('💡 保存前 title の中身:', title);
+
+  // ① テーブルに必要なカラムが存在しているか要確認（romaji, english, native）
+
+  // ② 不正な release_date を null に変換
+  let validDate = null;
+  if (
+    release_date &&
+    /^\d{4}-\d{2}-\d{2}$/.test(release_date) &&
+    !isNaN(Date.parse(release_date))
+  ) {
+    validDate = release_date;
+  }
+
+  // ③ 既存データがあるかチェック
+  const checkSql = `
+    SELECT creations_id FROM creations
+    WHERE romaji = ? AND english = ? AND native = ?
+    LIMIT 1
+  `;
+  pool.query(checkSql, [romaji, english, native], (err, rows) => {
     if (err) {
       console.error('チェックエラー:', err);
-      return res.status(500).json({ error: 'DBエラー' });
+      return res.status(500).json({ error: 'DBエラー（チェック）' });
     }
 
+    // 既に存在する場合
     if (rows.length > 0) {
       return res.json({ message: '既に存在します', creations_id: rows[0].creations_id });
     }
 
-    // なければ挿入
-    const insertSql = `
-      INSERT INTO creations (title, poster_path, release_date)
-      VALUES (?, ?, ?)
-    `;
-    pool.query(insertSql, [title, poster_path, release_date], (err, result) => {
-      if (err) {
-        console.error('保存エラー:', err);
-        return res.status(500).json({ error: '保存に失敗しました' });
-      }
-      res.json({ message: '保存成功', creations_id: result.insertId });
-    });
+    // ④ 新規挿入処理
+const insertSql = `
+  INSERT INTO creations (title, romaji, english, native, poster_path, release_date)
+  VALUES (?, ?, ?, ?, ?, ?)
+`;
+pool.query(
+  insertSql,
+  [romaji, romaji, english, native, poster_path, validDate],
+  (err, result) => {
+    if (err) {
+      console.error('保存エラー:', err);
+      return res.status(500).json({ error: '保存に失敗しました' });
+    }
+    res.json({ message: '保存成功', creations_id: result.insertId });
+  }
+);
   });
 });
+
 
 // 作品のお気に入り登録
 app.post('/favorites', (req, res) => {
@@ -315,5 +341,9 @@ app.use("/places", placesRoutes);
 const questRoutes = require("./routes/quest");
 app.use("/quest", questRoutes);
 
-const reviewRoutes = require('./routes/reviews');
-app.use('/reviews', reviewRoutes); 
+const translateRoute = require('./routes/translate');
+app.use('/translate', translateRoute);
+
+// server.js
+const spotSuggestionsRoute = require('./routes/spotSuggestions');
+app.use('/spot_suggestions', spotSuggestionsRoute);
