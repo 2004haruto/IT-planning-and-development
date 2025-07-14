@@ -56,7 +56,15 @@ export default function SceneWalkApp({ navigation }) {
         </View>
 
         <View style={styles.userSection}>
+        {/* アイコン画像がある場合はImageで表示、なければグレー丸 */}
+        {user && user.icon ? (
+          <Image
+            source={{ uri: `data:image/jpeg;base64,${user.icon}` }}
+            style={styles.avatar}
+          />
+        ) : (
           <View style={styles.avatar} />
+        )}
           <View>
             <Text style={styles.username}>
               {user && user.nickname ? user.nickname : 'ゲスト'}
