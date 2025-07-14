@@ -7,7 +7,8 @@ export default function RegisterScreen({ navigation }) {
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [iconUri, setIconUri] = useState(null);   // 画像のURI（ローカル）
+  const [iconUri, setIconUri] = useState(null);       // 表示用
+  const [iconBase64, setIconBase64] = useState(null);
   const [genre, setGenre] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -26,9 +27,9 @@ export default function RegisterScreen({ navigation }) {
       base64: true,
     });
 
-    if (!result.cancelled) {
-      setIconUri(result.uri); // 表示用
-      // 後でアップロード用にresult.base64などを使う
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      setIconUri(result.assets[0].uri);
+      setIconBase64(result.assets[0].base64);
     }
   };
 
@@ -47,7 +48,7 @@ export default function RegisterScreen({ navigation }) {
           nickname,
           email,
           password,
-          icon: iconUri || null, // 現段階では画像URIを送信
+          iconBase64: iconBase64 || null, // 現段階では画像URIを送信
           genre: genre || null,
         }),
       });
@@ -98,11 +99,11 @@ export default function RegisterScreen({ navigation }) {
       />
       <Text style={styles.note}>8文字以上のパスワードを設定してください</Text>
 
-      {/* <Text style={styles.label}>アイコン画像（任意）</Text>
+      <Text style={styles.label}>アイコン画像（任意）</Text>
       {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : null}
       <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
         <Text style={{ color: '#000' }}>画像を選択</Text>
-      </TouchableOpacity> */}
+      </TouchableOpacity> 
 
       <Text style={styles.label}>興味ジャンル（任意）</Text>
       <TextInput style={styles.input} placeholder="興味のジャンルを入力" value={genre} onChangeText={setGenre} />

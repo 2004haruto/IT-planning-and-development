@@ -39,6 +39,7 @@ export default function LoginScreen({ navigation }) {
       setUser({
         user_id: data.user.user_id,
         nickname: data.user.nickname,
+        icon: data.user.icon,
         email: data.user.email
       });
 

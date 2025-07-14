@@ -24,7 +24,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE user (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     nickname VARCHAR(50) NOT NULL,
-    icon TEXT,
+    icon LONGBLOB,
     genre VARCHAR(50),
     stamp INT NOT NULL DEFAULT 0,
     email VARCHAR(255) NOT NULL UNIQUE,
