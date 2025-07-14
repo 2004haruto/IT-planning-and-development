@@ -3,10 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-na
 import * as ImagePicker from 'expo-image-picker';
 
 export default function QuestPlayScreen({ route, navigation }) {
-  const { quest, creations_id } = route.params || {};
-
+  const { quest } = route.params || {};
   const [photo, setPhoto] = useState(null);
-    console.log("📌 creations_id:", creations_id);
 
   // カメラで写真を撮る
   const takePhoto = async () => {
@@ -47,17 +45,11 @@ export default function QuestPlayScreen({ route, navigation }) {
       {photo && (
         <TouchableOpacity
           style={[styles.button, { backgroundColor: 'green' }]}
-          onPress={() =>
-            navigation.navigate('ReviewPostScreen', { 
-              photo,
-              creations_id, // 🔥 修正ポイント！
-            })
-          }
+          onPress={() => navigation.navigate('ReviewPostScreen', { photo })}
         >
           <Text style={styles.buttonText}>📩 提出</Text>
         </TouchableOpacity>
       )}
-
 
       {photo && (
         <TouchableOpacity

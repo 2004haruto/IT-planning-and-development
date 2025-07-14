@@ -92,6 +92,7 @@ export default function LocationSpotScreen({ navigation }) {
           release_date: movie.release_date,
         }),
       });
+
       const saveData = await saveRes.json();
       const creations_id = saveData.creations_id;
 
@@ -101,9 +102,10 @@ export default function LocationSpotScreen({ navigation }) {
       }
 
       const endpoint = isFavorited ? "/favorites/remove" : "/favorites";
+      const method = "POST";
 
       const favRes = await fetch(`${API_BASE_URL}${endpoint}`, {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.user_id, creations_id }),
       });
@@ -230,9 +232,36 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         )}
       </ScrollView>
+
+      <View style={styles.bottomNav}>
+        {navTabs.map((tab, i) => (
+          <TouchableOpacity
+            key={i}
+            onPress={() => {
+              if (tab.title === "ホーム") navigation.navigate("Home");
+              else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
+              else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
+              else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
+              else if (tab.title === "設定") navigation.navigate("Profile");
+            }}
+            style={styles.tab}
+          >
+            <Text style={styles.tabIcon}>{tab.icon}</Text>
+            <Text style={styles.tabText}>{tab.title}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
     </SafeAreaView>
   );
 }
+
+const navTabs = [
+  { icon: "🏠", title: "ホーム" },
+  { icon: "❤️", title: "お気に入り" },
+  { icon: "🗺️", title: "マップ" },
+  { icon: "🧑‍🛍️", title: "クエスト" },
+  { icon: "⚙️", title: "設定" },
+];
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -365,5 +394,22 @@ const styles = StyleSheet.create({
     color: "white",
     fontSize: 12,
     fontWeight: "600",
+  },
+  bottomNav: {
+    flexDirection: "row",
+    borderTopColor: "#ddd",
+    borderTopWidth: 1,
+    backgroundColor: "#fff",
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  tabIcon: {
+    fontSize: 20,
+  },
+  tabText: {
+    fontSize: 12,
   },
 });

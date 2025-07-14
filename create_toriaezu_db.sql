@@ -50,8 +50,6 @@ CREATE TABLE creations (
   title VARCHAR(100) NOT NULL,
   poster_path TEXT,
   release_date DATE,
-  genre VARCHAR(50),               
-  year DATE,   
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -107,7 +105,6 @@ CREATE TABLE post (
     content_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     spot_id INT NOT NULL,
-    creations_id INT NOT NULL,
     content VARCHAR(200) NOT NULL,
     score INT NOT NULL,
     CONSTRAINT fk_post_user
@@ -117,13 +114,8 @@ CREATE TABLE post (
     CONSTRAINT fk_post_spot
         FOREIGN KEY (spot_id)
         REFERENCES spot(spot_id)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_post_creations
-        FOREIGN KEY (creations_id)
-        REFERENCES creations(creations_id)
         ON DELETE CASCADE
 );
-
 
 
 CREATE TABLE post_image (
