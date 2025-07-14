@@ -200,11 +200,12 @@ export default function LocationSpotScreen({ navigation }) {
                   <TouchableOpacity
                     style={styles.questButton}
                     onPress={() => {
+                      console.log("🎯 クエストに渡すspot:", spot); // ← ✅ ここに追加！
                       if (!spot.location?.latitude || !spot.location?.longitude) {
                         Alert.alert("エラー", "このスポットには座標情報がありません。");
                         return;
                       }
-                      navigation.navigate("QuestScreen", {
+                      navigation.navigate("SpotSelection", {
                         spot: {
                           ...spot,
                           latitude: spot.location.latitude,
