@@ -19,17 +19,25 @@ export default function QuestScreen({ navigation }) {
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchQuests = async () => {
-      const lat = spot?.latitude || spot?.place?.latitude;
-      const lng = spot?.longitude || spot?.place?.longitude;
+useEffect(() => {
+  const fetchQuests = async () => {
+    console.log("📍 受け取った spot:", spot);  // ← ここ！
 
-      if (!spot?.title || lat == null || lng == null) {
-        console.warn('不正なspotデータ:', spot);
-        setLoading(false);
-        return;
-      }
+    const lat =
+      spot?.latitude ??
+      spot?.location?.latitude ??
+      spot?.place?.latitude;
 
+    const lng =
+      spot?.longitude ??
+      spot?.location?.longitude ??
+      spot?.place?.longitude;
+
+    if (!spot?.title || lat == null || lng == null) {
+      console.warn('⚠️ 不正なspotデータ:', spot);
+      setLoading(false);
+      return;
+    }
       try {
         const res = await fetch(`${API_BASE_URL}/quest`, {
           method: 'POST',

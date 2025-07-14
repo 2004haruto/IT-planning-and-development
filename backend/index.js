@@ -64,6 +64,7 @@ app.get('/', (req, res) => {
 // ユーザー登録
 app.post('/users', (req, res) => {
   const { nickname, email, password, iconBase64, genre, stamp = 0 } = req.body;
+  // Base64 → Buffer（BLOB用）
   const iconBuffer = iconBase64 ? Buffer.from(iconBase64, 'base64') : null;
 
   const sql = `
@@ -95,9 +96,9 @@ app.get('/users', (req, res) => {
 // ユーザー情報の更新
 app.patch('/users/:user_id', (req, res) => {
   const user_id = req.params.user_id;
-  const { nickname, email, genre } = req.body;
+  const { nickname, email, genre, iconBase64 } = req.body;
 
-  if (!nickname && !email && !genre) {
+  if (!nickname && !email && !genre && !iconBase64) {
     return res.status(400).json({ error: '更新内容がありません' });
   }
 
@@ -108,15 +109,18 @@ app.patch('/users/:user_id', (req, res) => {
     fields.push('nickname = ?');
     values.push(nickname);
   }
-
   if (email) {
     fields.push('email = ?');
     values.push(email);
   }
-
   if (genre) {
     fields.push('genre = ?');
     values.push(genre);
+  }
+  if (iconBase64 !== undefined) {
+    fields.push('icon = ?');
+    // ここでBuffer化して入れる
+    values.push(iconBase64 ? Buffer.from(iconBase64, 'base64') : null);
   }
 
   values.push(user_id);
@@ -169,13 +173,15 @@ app.post('/login', (req, res) => {
     }
 
     const user = results[0];
+    // ここでiconがBufferの場合はbase64にする
+    const iconBase64 = user.icon ? Buffer.from(user.icon).toString('base64') : null;
     res.json({
       message: 'ログイン成功',
       user: {
         user_id: user.user_id,
         nickname: user.nickname,
         email: user.email,
-        icon: user.icon,
+        icon: iconBase64, 
         genre: user.genre,
         stamp: user.stamp
       }
