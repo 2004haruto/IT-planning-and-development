@@ -170,19 +170,7 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {reviews.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitleMain}>📝 口コミ一覧</Text>
-            {reviews.map((rev, index) => (
-              <View key={index} style={{ marginTop: 12, paddingBottom: 8, borderBottomWidth: 1, borderColor: "#eee" }}>
-                <Text style={{ fontWeight: "bold", marginBottom: 4 }}>
-                  {rev.username || "匿名ユーザー"}（⭐️{rev.score}）
-                </Text>
-                <Text>{rev.content}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+      
 
         {specialSpots.length > 0 ? (
           <View style={styles.section}>
