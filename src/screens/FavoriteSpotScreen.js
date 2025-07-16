@@ -21,6 +21,7 @@ export default function FavoriteSpotsScreen({ navigation }) {
     const fetchFavorites = async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/favorites/${user.user_id}`);
+         console.log("取得したお気に入り:", data); 
         const data = await res.json();
         setSpots(data);
       } catch (error) {

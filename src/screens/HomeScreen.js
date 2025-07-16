@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Platform,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { UserContext } from "../context/UserContext";
 import { API_BASE_URL } from "@env";
 
@@ -21,13 +22,23 @@ export default function SceneWalkApp({ navigation }) {
   useEffect(() => {
     const fetchSpecialSpots = async () => {
       try {
+        const cached = await AsyncStorage.getItem("cachedSpecialSpots");
+        if (cached) {
+          setSpecialCards(JSON.parse(cached));
+          setIsLoading(false);
+          return;
+        }
+
         const response = await fetch(`${API_BASE_URL}/special_spots`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ user_interest: genre }),
         });
+
         const data = await response.json();
-        setSpecialCards(Array.isArray(data.spots) ? data.spots : []);
+        const spots = Array.isArray(data.spots) ? data.spots : [];
+        setSpecialCards(spots);
+        await AsyncStorage.setItem("cachedSpecialSpots", JSON.stringify(spots));
       } catch (error) {
         console.error("特集スポット取得エラー:", error);
         setSpecialCards([]);
@@ -67,10 +78,10 @@ export default function SceneWalkApp({ navigation }) {
         )}
           <View>
             <Text style={styles.username}>
-              {user && user.nickname ? user.nickname : 'ゲスト'}
+              {user && user.nickname ? user.nickname : "ゲスト"}
             </Text>
             <Text style={styles.loginStatus}>
-              {user && user.nickname ? 'ログイン中' : '未ログイン'}
+              {user && user.nickname ? "ログイン中" : "未ログイン"}
             </Text>
           </View>
         </View>
@@ -117,7 +128,6 @@ export default function SceneWalkApp({ navigation }) {
         ))}
       </ScrollView>
 
-      {/* ボトムナビ */}
       <View style={styles.bottomNav}>
         {navTabs.map((tab, i) => (
           <TouchableOpacity
@@ -167,11 +177,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
-  },
-  logo: {
-    width: 24,
-    height: 24,
-    marginRight: 8,
   },
   appTitle: {
     fontSize: 20,

@@ -2,7 +2,8 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { addPost, getPostsBySpot } = require('./post');
+
+const { addPost, getPostsBySpot, getPostsByTitle } = require('./post');
 const { addHistory, getHistoryByUser } = require('./history');
 
 const app = express();
@@ -26,14 +27,18 @@ const upload = multer({ storage });
 
 // 投稿登録API（画像ファイル＋画像URL両対応、保存処理はpost.jsに丸投げ）
 app.post('/posts', upload.array('photos', 10), (req, res) => {
-  const { user_id, spot_id, content, score } = req.body;
+  const { user_id, spot_id = null, title, content, score = 0 } = req.body;
+  if (!user_id || !title || !content) {
+    return res.status(400).json({ error: 'user_id・title・content は必須です' });
+  }
+
   let images = [];
   if (req.body.images) {
     images = typeof req.body.images === 'string'
       ? JSON.parse(req.body.images)
       : req.body.images;
   }
-  addPost(user_id, spot_id, content, score, images, req.files, (err, id) => {
+  addPost(user_id, spot_id, title, content, score, images, req.files, (err, id) => {
     if (err) {
       console.error('保存エラー:', err);
       return res.status(500).json({ error: err.message });
@@ -48,6 +53,14 @@ app.use('/uploads', express.static(uploadDir));
 // 口コミ取得API
 app.get('/posts/:spot_id', (req, res) => {
   getPostsBySpot(req.params.spot_id, (err, posts) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(posts);
+  });
+});
+
+app.get('/posts/by_title/:title', (req, res) => {
+  const title = req.params.title;
+  getPostsByTitle(title, (err, posts) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(posts);
   });

@@ -24,20 +24,20 @@ const navTabs = [
 ];
 
 export default function ReviewPostScreen({ style, navigation, route }) {
-  const { user } = useContext(UserContext); 
+  const { user } = useContext(UserContext);
   const [review, setReview] = useState('');
   const [rating, setRating] = useState(null);
 
-  const photo = route.params?.photo;
+  const { photo, title } = route.params || {};  // ★ 作品タイトル受領
+
 
   const handleSubmit = async () => {
     if (!review || !rating || !photo) {
       Alert.alert('すべての項目を入力してください');
       return;
     }
-    // user_idだけ取得（スポットIDは無しでOK）
-    const user_id = user?.user_id;
 
+    const user_id = user?.user_id;
     if (!user_id) {
       Alert.alert('ユーザー情報が取得できませんでした');
       return;
@@ -45,12 +45,10 @@ export default function ReviewPostScreen({ style, navigation, route }) {
 
     const formData = new FormData();
     formData.append('user_id', user_id);
+    formData.append('title', title);          // ★ 必須
     formData.append('content', review);
     formData.append('score', rating);
-    // 投稿できるようにダミーのspot_idを入れておく
-    formData.append('spot_id', 1);
 
-    // 画像をファイルとして追加
     formData.append('photos', {
       uri: photo.uri,
       name: 'review.jpg',
@@ -61,17 +59,12 @@ export default function ReviewPostScreen({ style, navigation, route }) {
       const response = await fetch(`${API_BASE_URL}/posts`, {
         method: 'POST',
         body: formData,
-        // Content-Typeは自動で設定
       });
       const text = await response.text();
-      console.log("投稿APIレスポンス:", text);
+      console.log('投稿APIレスポンス:', text);
       let data;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        Alert.alert('サーバーレスポンスエラー', text);
-        return;
-      }
+      try { data = JSON.parse(text); } catch { Alert.alert('サーバーレスポンスエラー', text); return; }
+
       if (response.ok) {
         Alert.alert('投稿が完了しました！');
         navigation.navigate('Home');
@@ -83,91 +76,36 @@ export default function ReviewPostScreen({ style, navigation, route }) {
     }
   };
 
-
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={80}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
           <View style={[styles.container, style]}>
-            {/* Top Bar */}
-            <View style={styles.topBar}>
-              <View style={styles.content}>
-                <Text style={styles.title}>レビュー投稿</Text>
-              </View>
-            </View>
-
-            {/* 撮影された写真表示 */}
-            {photo && (
-              <Image
-                source={{ uri: photo.uri }}
-                style={{ width: '100%', height: 200, borderRadius: 10, marginBottom: 16 }}
-              />
-            )}
-
-            {/* Input Section */}
+            <View style={styles.topBar}><View style={styles.content}><Text style={styles.title}>レビュー投稿</Text></View></View>
+            {photo && (<Image source={{ uri: photo.uri }} style={{ width: '100%', height: 200, borderRadius: 10, marginBottom: 16 }} />)}
             <View style={styles.input}>
               <Text style={styles.title2}>レビュー内容</Text>
-              <TextInput
-                style={styles.textField}
-                multiline
-                numberOfLines={5}
-                maxLength={500}
-                placeholder="あなたのレビューをここに記入してください..."
-                value={review}
-                onChangeText={setReview}
-              />
+              <TextInput style={styles.textField} multiline numberOfLines={5} maxLength={500} placeholder="あなたのレビューをここに記入してください..." value={review} onChangeText={setReview} />
               <Text style={styles.info}>{review.length}/500文字</Text>
             </View>
-
-            {/* Rating Selection */}
             <View style={styles.selection}>
               <Text style={styles.title2}>評価を選択</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollRow}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <TouchableOpacity
-                    key={star}
-                    style={[styles.chip, rating === star && styles.chipSelected]}
-                    onPress={() => setRating(star)}
-                  >
-                    <Text style={[styles.text2, rating === star && styles.textSelected]}>
-                      {'⭐️'.repeat(star)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {[1, 2, 3, 4, 5].map(star => (
+                  <TouchableOpacity key={star} style={[styles.chip, rating === star && styles.chipSelected]} onPress={() => setRating(star)}>
+                    <Text style={[styles.text2, rating === star && styles.textSelected]}>{'⭐️'.repeat(star)}</Text>
+                  </TouchableOpacity>))}
               </ScrollView>
               <Text style={styles.info}>星の数で評価してください（1〜5）</Text>
             </View>
-
-            {/* Buttons */}
             <View style={styles.buttonRow}>
-              <TouchableOpacity style={styles.secondary} onPress={() => navigation.goBack()}>
-                <Text style={styles.title3}>キャンセル</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.primary} onPress={handleSubmit}>
-                <Text style={styles.title4}>投稿する</Text>
-              </TouchableOpacity>
+              <TouchableOpacity style={styles.secondary} onPress={() => navigation.goBack()}><Text style={styles.title3}>キャンセル</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.primary} onPress={handleSubmit}><Text style={styles.title4}>投稿する</Text></TouchableOpacity>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        {navTabs.map((tab, i) => (
-          <TouchableOpacity
-            key={i}
-            onPress={() => navigation.navigate(tab.screen)}
-            style={styles.tab}
-          >
-            <Text style={styles.icon}>{tab.icon}</Text>
-            <Text style={styles.tabTitle}>{tab.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <View style={styles.bottomNav}>{navTabs.map((tab, i) => (<TouchableOpacity key={i} onPress={() => navigation.navigate(tab.screen)} style={styles.tab}><Text style={styles.icon}>{tab.icon}</Text><Text style={styles.tabTitle}>{tab.title}</Text></TouchableOpacity>))}</View>
     </SafeAreaView>
   );
 }

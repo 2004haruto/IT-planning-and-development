@@ -5,7 +5,7 @@ const fs = require('fs');
 /**
  * 投稿追加
  */
-function addPost(user_id, spot_id, content, score, imageUrls = [], files = [], callback) {
+function addPost(user_id, spot_id, title, content, score, imageUrls = [], files = [], callback) {
   pool.getConnection((err, conn) => {
     if (err) return callback(err);
 
@@ -15,10 +15,10 @@ function addPost(user_id, spot_id, content, score, imageUrls = [], files = [], c
         return callback(err);
       }
 
-      // 投稿本体
+      // ✅ title を含めた投稿本体のINSERT
       conn.query(
-        'INSERT INTO post (user_id, spot_id, content, score) VALUES (?, ?, ?, ?)',
-        [user_id, spot_id, content, score],
+        'INSERT INTO post (user_id, spot_id, title, content, score) VALUES (?, ?, ?, ?, ?)',
+        [user_id, spot_id, title, content, score],
         (err, result) => {
           if (err) {
             return conn.rollback(() => {
@@ -98,6 +98,44 @@ function addPost(user_id, spot_id, content, score, imageUrls = [], files = [], c
   });
 }
 
+function getPostsByTitle(title, callback) {
+  pool.getConnection((err, conn) => {
+    if (err) return callback(err);
+
+    conn.query(
+      'SELECT * FROM post WHERE title = ? ORDER BY content_id DESC',
+      [title],
+      (err, posts) => {
+        if (err) {
+          conn.release();
+          return callback(err);
+        }
+        if (!posts.length) {
+          conn.release();
+          return callback(null, []);
+        }
+
+        const contentIds = posts.map(p => p.content_id);
+        conn.query(
+          'SELECT * FROM post_image WHERE content_id IN (?) ORDER BY image_id',
+          [contentIds],
+          (err, images) => {
+            conn.release();
+            if (err) return callback(err);
+
+            const result = posts.map(post => ({
+              ...post,
+              images: images.filter(img => img.content_id === post.content_id)
+            }));
+            callback(null, result);
+          }
+        );
+      }
+    );
+  });
+}
+
+
 /**
  * spot_idごとの投稿＋画像一覧取得
  */
@@ -148,5 +186,6 @@ function getPostsBySpot(spot_id, callback) {
 
 module.exports = {
   addPost,
-  getPostsBySpot
+  getPostsBySpot,
+  getPostsByTitle
 };

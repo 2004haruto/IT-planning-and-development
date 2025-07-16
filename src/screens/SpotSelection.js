@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -14,29 +15,30 @@ import { API_BASE_URL } from '@env';
 
 export default function QuestScreen({ navigation }) {
   const route = useRoute();
-  const { spot } = route.params || {};
+  const { spot, title } = route.params || {};
+
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
 
-useEffect(() => {
-  const fetchQuests = async () => {
-    console.log("📍 受け取った spot:", spot);  // ← ここ！
 
-    const lat =
-      spot?.latitude ??
-      spot?.location?.latitude ??
-      spot?.place?.latitude;
 
-    const lng =
-      spot?.longitude ??
-      spot?.location?.longitude ??
-      spot?.place?.longitude;
+  useEffect(() => {
+    const fetchQuests = async () => {
+      const lat =
+        spot?.latitude ??
+        spot?.location?.latitude ??
+        spot?.place?.latitude;
 
-    if (!spot?.title || lat == null || lng == null) {
-      console.warn('⚠️ 不正なspotデータ:', spot);
-      setLoading(false);
-      return;
-    }
+      const lng =
+        spot?.longitude ??
+        spot?.location?.longitude ??
+        spot?.place?.longitude;
+
+      if (!spot?.title || lat == null || lng == null) {
+        console.warn('⚠️ 不正なspotデータ:', spot);
+        setLoading(false);
+        return;
+      }
       try {
         const res = await fetch(`${API_BASE_URL}/quest`, {
           method: 'POST',
@@ -127,7 +129,10 @@ useEffect(() => {
       <View style={styles.buttonWrapper}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('QuestPlayScreen' , { quest: quests[0] })}
+          onPress={() => navigation.navigate('QuestPlayScreen', {
+            quest: quests[0],
+            title,
+          })}
         >
           <Text style={styles.primaryText}>クエストを開始</Text>
         </TouchableOpacity>

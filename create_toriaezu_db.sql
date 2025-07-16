@@ -53,18 +53,6 @@ CREATE TABLE creations (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 追加
--- CREATE TABLE favorite_creations (
---   id INT AUTO_INCREMENT PRIMARY KEY,
---   user_id INT NOT NULL,
---   creations_id INT NOT NULL,
---   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---   UNIQUE KEY unique_favorite (user_id, creations_id),
---   FOREIGN KEY (user_id) REFERENCES user(user_id) ON DELETE CASCADE,
---   FOREIGN KEY (creations_id) REFERENCES creations(creations_id) ON DELETE CASCADE
--- );
-
-
 CREATE TABLE saved_movies (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
@@ -116,8 +104,9 @@ CREATE TABLE history (
 CREATE TABLE post (
     content_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    spot_id INT NOT NULL,
+    spot_id INT NULL,
     content VARCHAR(200) NOT NULL,
+    title   VARCHAR(255) NOT NULL,  
     score INT NOT NULL,
     CONSTRAINT fk_post_user
         FOREIGN KEY (user_id)
@@ -161,7 +150,7 @@ CREATE TABLE favorite_creations (
 -- CREATE TABLE creations (
 --   creations_id INT AUTO_INCREMENT PRIMARY KEY,
 --   romaji VARCHAR(255),
---   english VARCHAR(255),
+--   english VARCHAR(255),  
 --   native VARCHAR(255),
 --   poster_path TEXT,
 --   release_date DATE,
