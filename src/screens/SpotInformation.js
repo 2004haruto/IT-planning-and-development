@@ -85,7 +85,7 @@ export default function LocationSpotScreen({ navigation }) {
         try {
           const res = await fetch(`${API_BASE_URL}/posts/by_title/${encodeURIComponent(title)}`);
           const data = await res.json();
-          console.log("🧪口コミデータ取得:", data);
+          
           setReviews(Array.isArray(data) ? data : []);
         } catch (err) {
           console.error("口コミ取得エラー:", err);
@@ -179,24 +179,58 @@ export default function LocationSpotScreen({ navigation }) {
         </View>
 
         {reviews.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitleMain}>📝 みんなの口コミ</Text>
-            {reviews.map((r, i) => (
-              <View key={i} style={{ marginBottom: 12 }}>
-                <Text style={styles.articleTitle}>⭐ {r.score}点</Text>
-                <Text style={styles.articleSubtitle}>{r.content}</Text>
+  <View style={styles.section}>
+    <Text style={styles.sectionTitleMain}>📝 みんなの口コミ</Text>
 
-                {r.images?.[0]?.url && (
-                  <Image
-                    source={{ uri: r.images[0].url }}
-                    style={{ width: '100%', height: 200, borderRadius: 8, marginTop: 8 }}
-                    resizeMode="cover"
-                  />
-                )}
-              </View>
-            ))}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ paddingVertical: 8 }}
+    >
+      {reviews.map((r, i) => {
+        const firstImage = r.images?.[0];
+        const imageUrl = firstImage?.image_url
+          ? firstImage.image_url.startsWith("http")
+            ? firstImage.image_url
+            : `${API_BASE_URL}${firstImage.image_url}`
+          : null;
+
+        return (
+          <View
+            key={i}
+            style={{
+              width: 260,
+              marginRight: 16,
+              padding: 12,
+              backgroundColor: '#fff',
+              borderRadius: 12,
+              shadowColor: '#000',
+              shadowOpacity: 0.1,
+              shadowOffset: { width: 0, height: 1 },
+              shadowRadius: 4,
+              elevation: 2,
+            }}
+          >
+            <Text style={styles.articleTitle}>⭐ {r.score}点</Text>
+            <Text style={styles.articleSubtitle}>{r.content}</Text>
+            {imageUrl && (
+              <Image
+                source={{ uri: imageUrl }}
+                style={{
+                  width: '100%',
+                  height: 140,
+                  borderRadius: 8,
+                  marginTop: 8,
+                }}
+                resizeMode="cover"
+              />
+            )}
           </View>
-        )}
+        );
+      })}
+    </ScrollView>
+  </View>
+)}
 
         {specialSpots.length > 0 ? (
           <View style={styles.section}>
