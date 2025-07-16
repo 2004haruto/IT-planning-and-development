@@ -104,7 +104,7 @@ CREATE TABLE history (
 CREATE TABLE post (
     content_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    spot_id INT NOT NULL,
+    spot_id INT NULL,
     content VARCHAR(200) NOT NULL,
     title   VARCHAR(255) NOT NULL,  
     score INT NOT NULL,

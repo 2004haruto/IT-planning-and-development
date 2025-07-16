@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useState } from "react";
-import { useRoute } from "@react-navigation/native";
+import React, { useContext, useEffect, useState, useCallback } from "react";
+import { useRoute, useFocusEffect } from "@react-navigation/native";
 import {
   SafeAreaView,
   ScrollView,
@@ -21,12 +21,18 @@ export default function LocationSpotScreen({ navigation }) {
 
   const [isFavorited, setIsFavorited] = useState(false);
   const [translatedDescription, setTranslatedDescription] = useState(null);
-  const [message, setMessage] = useState(null); // ✅ 追加
+  const [message, setMessage] = useState(null);
+  const [reviews, setReviews] = useState([]);
 
+
+
+
+  // ★ 共通タイトルを取得
   const getTitle = (titleObj) => {
     if (typeof titleObj === "string") return titleObj;
     return titleObj?.romaji || titleObj?.english || titleObj?.native || "タイトル不明";
   };
+  const title = getTitle(movie?.title);
 
   useEffect(() => {
     const checkFavorite = async () => {
@@ -35,12 +41,13 @@ export default function LocationSpotScreen({ navigation }) {
         const res = await fetch(`${API_BASE_URL}/api/check_favorite`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: user.user_id, creations_id: movie.creations_id }),
+          body: JSON.stringify({
+            user_id: user.user_id,
+            creations_id: movie.creations_id,
+          }),
         });
         const data = await res.json();
-        if (res.ok && data.isFavorite) {
-          setIsFavorited(true);
-        }
+        if (res.ok && data.isFavorite) setIsFavorited(true);
       } catch (err) {
         console.error("お気に入り確認エラー:", err);
       }
@@ -49,10 +56,9 @@ export default function LocationSpotScreen({ navigation }) {
   }, [user?.user_id, movie?.creations_id]);
 
   useEffect(() => {
-    const translateDescription = async () => {
-      const raw = movie?.overview || movie?.description?.replace(/<[^>]+>/g, "");
-      if (!raw || translatedDescription) return;
-
+    const raw = movie?.overview || movie?.description?.replace(/<[^>]+>/g, "");
+    if (!raw || translatedDescription) return;
+    (async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/translate`, {
           method: "POST",
@@ -65,61 +71,62 @@ export default function LocationSpotScreen({ navigation }) {
         console.error("翻訳エラー:", err);
         setTranslatedDescription("翻訳に失敗しました。");
       }
-    };
-    translateDescription();
+    })();
   }, [movie]);
 
   useEffect(() => {
-    if (route.params?.message) {
-      setMessage(route.params.message); // ✅ messageパラメータを反映
-    }
+    if (route.params?.message) setMessage(route.params.message);
   }, [route.params]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const fetchReviews = async () => {
+        if (!title) return;
+        try {
+          const res = await fetch(`${API_BASE_URL}/posts/by_title/${encodeURIComponent(title)}`);
+          const data = await res.json();
+          console.log("🧪口コミデータ取得:", data);
+          setReviews(Array.isArray(data) ? data : []);
+        } catch (err) {
+          console.error("口コミ取得エラー:", err);
+        }
+      };
+      fetchReviews();
+    }, [movie])
+  );
 
   const toggleFavorite = async () => {
     if (!user?.user_id || !movie?.title) {
       Alert.alert("エラー", "ユーザーIDまたは作品情報が不足しています");
       return;
     }
-
     try {
       const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: user.user_id,
-          title: getTitle(movie.title),
+          title,
           poster_path: movie.poster_path || movie.coverImage?.large,
           release_date: movie.release_date,
         }),
       });
-
-      const saveData = await saveRes.json();
-      const creations_id = saveData.creations_id;
-
-      if (!creations_id) {
-        Alert.alert("エラー", "作品IDの取得に失敗しました");
-        return;
-      }
+      const { creations_id } = await saveRes.json();
+      if (!creations_id) return Alert.alert("エラー", "作品IDの取得に失敗しました");
 
       const endpoint = isFavorited ? "/favorites/remove" : "/favorites";
-      const method = "POST";
-
       const favRes = await fetch(`${API_BASE_URL}${endpoint}`, {
-        method,
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.user_id, creations_id }),
       });
-
       const favData = await favRes.json();
       if (favRes.ok) {
         setIsFavorited(!isFavorited);
-        Alert.alert(!isFavorited ? "お気に入り追加" : "お気に入り解除", favData.message);
-      } else {
-        Alert.alert("エラー", favData?.error || "お気に入り処理に失敗しました");
+        Alert.alert(isFavorited ? "お気に入り解除" : "お気に入り追加", favData.message);
       }
     } catch (err) {
       console.error("通信エラー:", err);
-      Alert.alert("エラー", "通信エラーが発生しました");
     }
   };
 
@@ -132,7 +139,6 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-        {/* ✅ 注意書きエリア */}
         {message && (
           <View style={styles.messageBox}>
             <Text style={styles.messageText}>{message}</Text>
@@ -149,7 +155,7 @@ export default function LocationSpotScreen({ navigation }) {
           <Text style={styles.sectionSubtitle}>詳細な説明</Text>
           <View style={styles.article}>
             <View style={styles.imageContainer}>
-              {(movie?.poster_path || movie?.coverImage?.large) ? (
+              {movie?.poster_path || movie?.coverImage?.large ? (
                 <Image
                   source={{
                     uri: movie?.poster_path
@@ -163,7 +169,7 @@ export default function LocationSpotScreen({ navigation }) {
               )}
             </View>
             <View style={styles.articleContent}>
-              <Text style={styles.articleTitle}>{getTitle(movie.title)}</Text>
+              <Text style={styles.articleTitle}>{title}</Text>
               <View style={styles.selectionBox} />
               <Text style={styles.articleSubtitle}>
                 {translatedDescription || "説明文を翻訳中..."}
@@ -172,7 +178,25 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
-      
+        {reviews.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitleMain}>📝 みんなの口コミ</Text>
+            {reviews.map((r, i) => (
+              <View key={i} style={{ marginBottom: 12 }}>
+                <Text style={styles.articleTitle}>⭐ {r.score}点</Text>
+                <Text style={styles.articleSubtitle}>{r.content}</Text>
+
+                {r.images?.[0]?.url && (
+                  <Image
+                    source={{ uri: r.images[0].url }}
+                    style={{ width: '100%', height: 200, borderRadius: 8, marginTop: 8 }}
+                    resizeMode="cover"
+                  />
+                )}
+              </View>
+            ))}
+          </View>
+        )}
 
         {specialSpots.length > 0 ? (
           <View style={styles.section}>
@@ -203,7 +227,6 @@ export default function LocationSpotScreen({ navigation }) {
                   <TouchableOpacity
                     style={styles.questButton}
                     onPress={() => {
-                      console.log("🎯 クエストに渡すspot:", spot); // ← ✅ ここに追加！
                       if (!spot.location?.latitude || !spot.location?.longitude) {
                         Alert.alert("エラー", "このスポットには座標情報がありません。");
                         return;
@@ -212,13 +235,14 @@ export default function LocationSpotScreen({ navigation }) {
                         spot: {
                           ...spot,
                           latitude: spot.location.latitude,
-                          longitude: spot.location.longitude
-                        }
+                          longitude: spot.location.longitude,
+                        },
+                        title, // ← 渡す
                       });
                     }}
                   >
-                  <Text style={styles.questButtonText}>🎯 クエストへ</Text>
-                </TouchableOpacity>
+                    <Text style={styles.questButtonText}>🎯 クエストへ</Text>
+                  </TouchableOpacity>
                 </View>
               </TouchableOpacity>
             ))}
@@ -227,9 +251,7 @@ export default function LocationSpotScreen({ navigation }) {
           <View style={styles.section}>
             <Text style={styles.sectionTitleMain}>🎮 聖地巡礼リスト</Text>
             <Text style={styles.sectionSubtitle}>AIによるロケ地提案は見つかりませんでした。</Text>
-            <Text style={[styles.articleSubtitle, { marginTop: 8 }]}>
-              聖地が存在しないか、取得できなかった可能性があります。
-            </Text>
+            <Text style={[styles.articleSubtitle, { marginTop: 8 }]}>聖地が存在しない可能性があります。</Text>
           </View>
         )}
       </ScrollView>
