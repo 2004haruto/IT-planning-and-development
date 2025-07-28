@@ -9,6 +9,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from "react-native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from "@env";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { UserContext } from "../context/UserContext";
@@ -53,7 +54,15 @@ export default function LocationListScreen() {
       const poster_path = movie.poster_path || movie.coverImage?.large || null;
       const release_date = movie.release_date || "アニメ（公開日不明）";
 
-      // ① 映画情報保存
+      // 映画情報キャッシュ保存
+      await AsyncStorage.setItem("selected_movie", JSON.stringify({
+        title,
+        poster_path,
+        release_date,
+        raw: movie,
+      }));
+
+      // ① 映画情報保存（DB）
       await fetch(`${API_BASE_URL}/api/saveSpot`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -80,7 +89,7 @@ export default function LocationListScreen() {
         movie,
         specialSpots,
         message,
-        title, // ← 文字列として明示的に渡す
+        title,
       });
     } catch (error) {
       console.error("保存または取得失敗:", error);
