@@ -13,7 +13,8 @@ DROP TABLE IF EXISTS creations;
 DROP TABLE IF EXISTS login_sessions;
 DROP TABLE IF EXISTS user;
 DROP TABLE IF EXISTS saved_movies; 
-DROP TABLE IF EXISTS favorite_creations; 
+DROP TABLE IF EXISTS favorite_creations;
+DROP TABLE IF EXISTS quest_history;
 
 -- 外部キー制約を再度有効化
 SET FOREIGN_KEY_CHECKS = 1;
