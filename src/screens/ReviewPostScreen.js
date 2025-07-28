@@ -20,7 +20,7 @@ const navTabs = [
   { icon: '❤️', title: 'お気に入り', screen: 'FavoriteSpotScreen' },
   { icon: '🗺️', title: 'マップ', screen: 'SpotMapScreen' },
   { icon: '🧭', title: 'クエスト', screen: 'QuestScreen' },
-  { icon: '⚙️', title: '設定', screen: 'SettingScreen' },
+  { icon: '⚙️', title: '設定', screen: 'Profile' },
 ];
 
 export default function ReviewPostScreen({ style, navigation, route }) {
