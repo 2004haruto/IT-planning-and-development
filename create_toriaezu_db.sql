@@ -147,6 +147,20 @@ CREATE TABLE favorite_creations (
         ON DELETE CASCADE
 );
 
+-- クエストの履歴
+CREATE TABLE quest_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  spot_title VARCHAR(255),
+  scene TEXT,
+  started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('started', 'submitted', 'completed') DEFAULT 'started',
+  photo_url TEXT, -- 提出時に写真URLを入れる場合
+  -- 他に必要な項目があれば追加
+  INDEX(user_id),
+  INDEX(started_at)
+);
+
 -- CREATE TABLE creations (
 --   creations_id INT AUTO_INCREMENT PRIMARY KEY,
 --   romaji VARCHAR(255),
