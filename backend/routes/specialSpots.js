@@ -56,7 +56,7 @@ router.post('/', async (req, res) => {
     ? req.body.user_interest.trim()
     : '人気の映画・アニメ';
 
- const prompt = `
+const prompt = `
 「${user_interest}」に関する**実在のロケ地**を2つ紹介してください。
 ※「君の名は」など日本の作品では、日本国内の実在するロケ地を優先してください。
 
@@ -72,8 +72,10 @@ router.post('/', async (req, res) => {
     "scene": "その場所が登場する具体的なシーンの説明（例：階段で出会うシーン）"
   }
 ]
+
 ※ダミーや空想上の地名は禁止です。
 ※JSON形式以外の文章、補足説明は禁止です。
+※すべて日本語で記述してください。
 `;
 
   try {

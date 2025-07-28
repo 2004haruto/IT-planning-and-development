@@ -19,33 +19,46 @@ export default function SceneWalkApp({ navigation }) {
   const [specialCards, setSpecialCards] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchSpecialSpots = async () => {
-      try {
-        const cached = await AsyncStorage.getItem("cachedSpecialSpots");
-        if (cached) {
-          setSpecialCards(JSON.parse(cached));
+  const fetchSpecialSpots = async () => {
+    try {
+      const cached = await AsyncStorage.getItem("cachedSpecialSpots");
+
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        console.log("✅ キャッシュから取得:", parsed);
+
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSpecialCards(parsed);
           setIsLoading(false);
           return;
+        } else {
+          console.log("⚠️ キャッシュは空なのでAPI再取得");
         }
-
-        const response = await fetch(`${API_BASE_URL}/special_spots`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_interest: genre }),
-        });
-
-        const data = await response.json();
-        const spots = Array.isArray(data.spots) ? data.spots : [];
-        setSpecialCards(spots);
-        await AsyncStorage.setItem("cachedSpecialSpots", JSON.stringify(spots));
-      } catch (error) {
-        console.error("特集スポット取得エラー:", error);
-        setSpecialCards([]);
-      } finally {
-        setIsLoading(false);
       }
-    };
+
+      const response = await fetch(`${API_BASE_URL}/special_spots`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_interest: genre }),
+      });
+
+      const data = await response.json();
+      console.log("📦 APIレスポンス:", data);
+
+      const spots = Array.isArray(data.spots) ? data.spots : [];
+      console.log("🗺️ spots配列:", spots);
+
+      setSpecialCards(spots);
+      await AsyncStorage.setItem("cachedSpecialSpots", JSON.stringify(spots));
+    } catch (error) {
+      console.error("❌ 特集スポット取得エラー:", error);
+      setSpecialCards([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchSpecialSpots();
   }, []);
 
@@ -67,26 +80,40 @@ export default function SceneWalkApp({ navigation }) {
         </View>
 
         <View style={styles.userSection}>
-        {/* アイコン画像がある場合はImageで表示、なければグレー丸 */}
-        {user && user.icon ? (
-          <Image
-            source={{ uri: `data:image/jpeg;base64,${user.icon}` }}
-            style={styles.avatar}
-          />
-        ) : (
-          <View style={styles.avatar} />
-        )}
+          {user && user.icon ? (
+            <Image
+              source={{ uri: `data:image/jpeg;base64,${user.icon}` }}
+              style={styles.avatar}
+            />
+          ) : (
+            <View style={styles.avatar} />
+          )}
           <View>
             <Text style={styles.username}>
-              {user && user.nickname ? user.nickname : "ゲスト"}
+              {user?.nickname || "ゲスト"}
             </Text>
             <Text style={styles.loginStatus}>
-              {user && user.nickname ? "ログイン中" : "未ログイン"}
+              {user?.nickname ? "ログイン中" : "未ログイン"}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>特集スポット</Text>
+        {/* 特集スポットヘッダー + リロードボタン */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>特集スポット</Text>
+          <TouchableOpacity
+            onPress={async () => {
+              await AsyncStorage.removeItem("cachedSpecialSpots");
+              console.log("🔄 キャッシュ削除 → 再取得");
+              setIsLoading(true);
+              setSpecialCards([]);
+              fetchSpecialSpots();
+            }}
+          >
+            <Text style={styles.reloadIcon}>🔄</Text>
+          </TouchableOpacity>
+        </View>
+
         {isLoading ? (
           <Text style={styles.loadingText}>特集スポット作成中...</Text>
         ) : specialCards.length > 0 ? (
@@ -106,7 +133,7 @@ export default function SceneWalkApp({ navigation }) {
               />
               <Text style={styles.imageTitle}>{card.title}</Text>
               <Text style={styles.cardTitle}>
-                {card.place.prefecture} {card.place.city}
+                {card.place?.prefecture ?? ""} {card.place?.city ?? ""}
               </Text>
               <Text style={styles.cardSubtitle}>{card.scene}</Text>
             </TouchableOpacity>
@@ -218,11 +245,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "gray",
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: 16,
+    marginTop: 16,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    marginLeft: 16,
-    marginTop: 16,
+  },
+  reloadIcon: {
+    fontSize: 20,
+    color: "#666",
+    paddingHorizontal: 8,
   },
   card: {
     backgroundColor: "#f9f9f9",
@@ -267,7 +304,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-around",
     paddingTop: 12,
-    paddingBottom: Platform.OS === "ios" ? 1 : 24,
+    paddingBottom: Platform.OS === "ios" ? 25 : 24,
     borderTopWidth: 1,
     borderColor: "#eee",
     backgroundColor: "#fff",

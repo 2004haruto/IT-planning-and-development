@@ -50,6 +50,8 @@ CREATE TABLE creations (
   title VARCHAR(100) NOT NULL,
   poster_path TEXT,
   release_date DATE,
+  genre VARCHAR(255),
+  year VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

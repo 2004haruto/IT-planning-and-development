@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingTop: 12,
-    paddingBottom: Platform.OS === 'ios' ? 1 : 8,
+    paddingBottom: Platform.OS === 'ios' ? 25 : 8,
     borderTopWidth: 1,
     borderColor: '#eee',
     backgroundColor: '#fff',
