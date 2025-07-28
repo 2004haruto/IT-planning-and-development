@@ -213,10 +213,11 @@ app.post('/api/saveSpot', (req, res) => {
 
   // ③ 既存データがあるかチェック
   const checkSql = `
-    SELECT creations_id FROM creations
-    WHERE romaji = ? AND english = ? AND native = ?
-    LIMIT 1
+  SELECT creations_id FROM creations
+  WHERE romaji <=> ? AND english <=> ? AND native <=> ?
+  LIMIT 1
   `;
+
   pool.query(checkSql, [romaji, english, native], (err, rows) => {
     if (err) {
       console.error('チェックエラー:', err);

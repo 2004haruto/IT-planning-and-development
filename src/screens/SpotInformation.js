@@ -18,42 +18,65 @@ export default function LocationSpotScreen({ navigation }) {
   const route = useRoute();
   const { user } = useContext(UserContext);
   const { movie, specialSpots = [] } = route.params || {};
-
   const [isFavorited, setIsFavorited] = useState(false);
   const [translatedDescription, setTranslatedDescription] = useState(null);
   const [message, setMessage] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [creationsId, setCreationsId] = useState(null);
 
-
-
-
-  // ★ 共通タイトルを取得
   const getTitle = (titleObj) => {
     if (typeof titleObj === "string") return titleObj;
     return titleObj?.romaji || titleObj?.english || titleObj?.native || "タイトル不明";
   };
   const title = getTitle(movie?.title);
 
+  const checkFavorite = async (id) => {
+    if (!user?.user_id || !id) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/check_favorite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: user.user_id, creations_id: id }),
+      });
+      const data = await res.json();
+      setIsFavorited(res.ok && data.isFavorite);
+    } catch (err) {
+      console.error("お気に入り確認エラー:", err);
+    }
+  };
+
   useEffect(() => {
-    const checkFavorite = async () => {
-      if (!user?.user_id || !movie?.creations_id) return;
+    const fetchCreationsId = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/check_favorite`, {
+        const res = await fetch(`${API_BASE_URL}/api/saveSpot`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             user_id: user.user_id,
-            creations_id: movie.creations_id,
+            title: {
+              romaji: typeof movie.title === "object" ? movie.title.romaji : getTitle(movie.title),
+              english: typeof movie.title === "object" ? movie.title.english : null,
+              native: typeof movie.title === "object" ? movie.title.native : null,
+            },
+            poster_path: movie.poster_path || movie.coverImage?.large,
+            release_date: movie.release_date,
           }),
         });
+
         const data = await res.json();
-        if (res.ok && data.isFavorite) setIsFavorited(true);
+        if (res.ok && data.creations_id) {
+          setCreationsId(data.creations_id);
+          checkFavorite(data.creations_id);
+        }
       } catch (err) {
-        console.error("お気に入り確認エラー:", err);
+        console.error("初期 creations_id 取得エラー:", err);
       }
     };
-    checkFavorite();
-  }, [user?.user_id, movie?.creations_id]);
+
+    if (user?.user_id && movie?.title) {
+      fetchCreationsId();
+    }
+  }, [user?.user_id, movie?.title]);
 
   useEffect(() => {
     const raw = movie?.overview || movie?.description?.replace(/<[^>]+>/g, "");
@@ -85,7 +108,6 @@ export default function LocationSpotScreen({ navigation }) {
         try {
           const res = await fetch(`${API_BASE_URL}/posts/by_title/${encodeURIComponent(title)}`);
           const data = await res.json();
-          
           setReviews(Array.isArray(data) ? data : []);
         } catch (err) {
           console.error("口コミ取得エラー:", err);
@@ -96,34 +118,23 @@ export default function LocationSpotScreen({ navigation }) {
   );
 
   const toggleFavorite = async () => {
-    if (!user?.user_id || !movie?.title) {
+    if (!user?.user_id || !creationsId) {
       Alert.alert("エラー", "ユーザーIDまたは作品情報が不足しています");
       return;
     }
-    try {
-      const saveRes = await fetch(`${API_BASE_URL}/api/saveSpot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: user.user_id,
-          title,
-          poster_path: movie.poster_path || movie.coverImage?.large,
-          release_date: movie.release_date,
-        }),
-      });
-      const { creations_id } = await saveRes.json();
-      if (!creations_id) return Alert.alert("エラー", "作品IDの取得に失敗しました");
 
+    try {
       const endpoint = isFavorited ? "/favorites/remove" : "/favorites";
       const favRes = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: user.user_id, creations_id }),
+        body: JSON.stringify({ user_id: user.user_id, creations_id: creationsId }),
       });
+
       const favData = await favRes.json();
       if (favRes.ok) {
-        setIsFavorited(!isFavorited);
         Alert.alert(isFavorited ? "お気に入り解除" : "お気に入り追加", favData.message);
+        checkFavorite(creationsId);
       }
     } catch (err) {
       console.error("通信エラー:", err);

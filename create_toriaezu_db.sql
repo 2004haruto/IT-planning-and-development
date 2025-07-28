@@ -52,6 +52,9 @@ CREATE TABLE creations (
   release_date DATE,
   genre VARCHAR(255),
   year VARCHAR(255),
+  romaji VARCHAR(255),
+  english VARCHAR(255),
+  native VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
