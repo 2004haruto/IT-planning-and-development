@@ -8,6 +8,7 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
+  Modal
 } from "react-native";
 import { API_BASE_URL } from "@env";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -18,6 +19,7 @@ export default function LocationListScreen() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [source, setSource] = useState("tmdb");
+  const [navigating, setNavigating] = useState(false); // ← 追加
   const navigation = useNavigation();
   const { user } = useContext(UserContext);
   const route = useRoute();
@@ -48,6 +50,7 @@ export default function LocationListScreen() {
   };
 
   const handleMoviePress = async (movie) => {
+    setNavigating(true); // ローディング開始
     try {
       const title = resolveTitle(movie.title);
       const poster_path = movie.poster_path || movie.coverImage?.large || null;
@@ -80,15 +83,25 @@ export default function LocationListScreen() {
         movie,
         specialSpots,
         message,
-        title, // ← 文字列として明示的に渡す
+        title,
       });
     } catch (error) {
       console.error("保存または取得失敗:", error);
+    } finally {
+      setNavigating(false); // ローディング終了
     }
   };
 
   return (
     <ScrollView style={styles.container}>
+      {/* 🔽ぐるぐるローディング */}
+      <Modal visible={navigating} transparent animationType="fade">
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="#ffffff" />
+          <Text style={{ color: "#fff", marginTop: 12 }}>読み込み中...</Text>
+        </View>
+      </Modal>
+
       <View style={styles.topBar}>
         <View style={styles.topContent}>
           <Text style={styles.title}>映画 / アニメ検索</Text>
@@ -109,10 +122,16 @@ export default function LocationListScreen() {
         <Text style={styles.info}>例: 君の名は</Text>
 
         <View style={{ flexDirection: "row", marginTop: 10 }}>
-          <TouchableOpacity onPress={() => setSource("tmdb")} style={[styles.switchButton, source === "tmdb" && styles.selected]}>
+          <TouchableOpacity
+            onPress={() => setSource("tmdb")}
+            style={[styles.switchButton, source === "tmdb" && styles.selected]}
+          >
             <Text>🎬 映画</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setSource("anilist")} style={[styles.switchButton, source === "anilist" && styles.selected]}>
+          <TouchableOpacity
+            onPress={() => setSource("anilist")}
+            style={[styles.switchButton, source === "anilist" && styles.selected]}
+          >
             <Text>📺 アニメ</Text>
           </TouchableOpacity>
         </View>
@@ -159,6 +178,12 @@ export default function LocationListScreen() {
 
 const styles = StyleSheet.create({
   container: { backgroundColor: "#fff" },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
   topBar: {
     shadowColor: "#000",
     shadowOpacity: 0.1,
