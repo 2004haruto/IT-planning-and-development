@@ -1,89 +1,84 @@
 const express = require('express');
 const router = express.Router();
-const OpenAI = require('openai');
-const axios = require('axios');
+const pool = require('../db'); // ←DBコネクション
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
+// 1日最大クエスト回数
+const MAX_QUESTS_PER_DAY = 3;
 
-// Unsplash画像取得
-async function fetchImageFromUnsplash(keyword) {
-  try {
-    const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(keyword)}&client_id=${UNSPLASH_ACCESS_KEY}&per_page=1`;
-    const res = await axios.get(url);
-    return res.data.results?.[0]?.urls?.regular || null;
-  } catch (err) {
-    console.error(`画像取得エラー（${keyword}）:`, err.message);
-    return null;
-  }
-}
-
-// クエスト生成ルート
+// クエスト取得＋履歴追加＆回数制限
 router.post('/', async (req, res) => {
-  const { spot_title, latitude, longitude, scene } = req.body;
-
-  // 入力バリデーション
-  if (!spot_title || !latitude || !longitude || !scene) {
-    return res.status(400).json({ error: 'spot_title, latitude, longitude, scene は必須です' });
+  const { user_id, spot_title, latitude, longitude, scene } = req.body;
+  if (!user_id || !spot_title || !latitude || !longitude || !scene) {
+    return res.status(400).json({ error: 'user_id, spot_title, latitude, longitude, scene は必須です' });
   }
 
-  try {
-    // GPTプロンプト
-    const prompt = `
-映画・アニメのタイトル：${spot_title}
-対象シーンの説明：${scene}
+  const today = new Date().toISOString().slice(0, 10);
 
-このシーンに関連し、現実に存在する、訪れて写真に収めたくなるようなロケーションを2つ提案してください。
-各提案は以下の形式で書いてください：
+  // 今日の履歴カウント
+  pool.query(
+    'SELECT COUNT(*) AS count FROM quest_history WHERE user_id = ? AND DATE(started_at) = ?',
+    [user_id, today],
+    (err, results) => {
+      if (err) return res.status(500).json({ error: 'DBエラー' });
+      const count = results[0].count;
 
-スポット名: ○○
-クエスト: ○○の写真を撮ろう
-※JSONや補足の説明は不要。形式どおりに2件。
-`;
-
-    // GPTリクエスト
-    const chatRes = await openai.chat.completions.create({
-      model: 'gpt-4',
-      messages: [
-        { role: 'system', content: 'あなたは観光アシスタントAIです。映画のシーンに基づき実際の観光スポットとクエストを提案してください。' },
-        { role: 'user', content: prompt }
-      ]
-    });
-
-    let reply = chatRes.choices?.[0]?.message?.content || '';
-    console.log('🔁 GPT応答内容:\n', reply);
-
-    // 全角コロンを半角に置換
-    reply = reply.replace(/：/g, ':');
-
-    // 正規表現で「スポット名: ～」「クエスト: ～」を抽出
-    const matches = reply.match(/スポット名:.*?\nクエスト:.*?(?=\n|$)/gs);
-    const quests = [];
-
-    if (matches) {
-      for (const block of matches) {
-        const title = block.match(/スポット名:\s*(.*)/)?.[1]?.trim();
-        const task = block.match(/クエスト:\s*(.*)/)?.[1]?.trim();
-
-        if (title && task) {
-          const image_url = await fetchImageFromUnsplash(title);
-          quests.push({
-            title,
-            task,
-            icon: '📷',
-            image_url: image_url || null
-          });
-        }
+      if (count >= MAX_QUESTS_PER_DAY) {
+        return res.status(429).json({ error: `本日のクエスト挑戦上限（${MAX_QUESTS_PER_DAY}回）に達しています。` });
       }
-    } else {
-      console.warn('⚠️ GPTの応答からクエストを抽出できませんでした');
-    }
 
-    res.json(quests);
-  } catch (error) {
-    console.error('❌ クエスト生成エラー:', error.response?.data || error.message || error);
-    res.status(500).json({ error: 'クエストの生成に失敗しました' });
+      // 履歴登録（クエスト開始時点で記録）
+      pool.query(
+        'INSERT INTO quest_history (user_id, spot_title, scene, status) VALUES (?, ?, ?, ?)',
+        [user_id, spot_title, scene, 'started'],
+        (err2, result) => {
+          if (err2) return res.status(500).json({ error: '履歴保存失敗' });
+
+          const quest = {
+            id: result.insertId, // 履歴ID（後で提出時に紐付けできる）
+            title: scene,
+            task: 'この場所の写真を撮って提出してください📷',
+            icon: '📷',
+            image_url: null,
+            started_at: new Date().toISOString()
+          };
+
+          res.json([quest]);
+        }
+      );
+    }
+  );
+});
+
+// クエスト履歴取得API（例：ユーザー単位で直近10件取得）
+router.get('/history', (req, res) => {
+  const { user_id } = req.query;
+  if (!user_id) return res.status(400).json({ error: 'user_idは必須です' });
+
+  pool.query(
+    'SELECT * FROM quest_history WHERE user_id = ? ORDER BY started_at DESC LIMIT 10',
+    [user_id],
+    (err, rows) => {
+      if (err) return res.status(500).json({ error: '履歴取得失敗' });
+      res.json(rows);
+    }
+  );
+});
+
+// クエスト提出（履歴のstatus, photo_urlを更新する例）
+router.post('/submit', (req, res) => {
+  const { quest_id, photo_url } = req.body;
+  if (!quest_id || !photo_url) {
+    return res.status(400).json({ error: 'quest_idとphoto_urlは必須です' });
   }
+
+  pool.query(
+    'UPDATE quest_history SET status = ?, photo_url = ? WHERE id = ?',
+    ['submitted', photo_url, quest_id],
+    (err, result) => {
+      if (err) return res.status(500).json({ error: '提出記録失敗' });
+      res.json({ message: 'クエストを提出しました' });
+    }
+  );
 });
 
 module.exports = router;

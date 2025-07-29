@@ -13,7 +13,8 @@ DROP TABLE IF EXISTS creations;
 DROP TABLE IF EXISTS login_sessions;
 DROP TABLE IF EXISTS user;
 DROP TABLE IF EXISTS saved_movies; 
-DROP TABLE IF EXISTS favorite_creations; 
+DROP TABLE IF EXISTS favorite_creations;
+DROP TABLE IF EXISTS quest_history;
 
 -- 外部キー制約を再度有効化
 SET FOREIGN_KEY_CHECKS = 1;
@@ -150,6 +151,20 @@ CREATE TABLE favorite_creations (
         FOREIGN KEY (creations_id)
         REFERENCES creations(creations_id)
         ON DELETE CASCADE
+);
+
+-- クエストの履歴
+CREATE TABLE quest_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  spot_title VARCHAR(255),
+  scene TEXT,
+  started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('started', 'submitted', 'completed') DEFAULT 'started',
+  photo_url TEXT, -- 提出時に写真URLを入れる場合
+  -- 他に必要な項目があれば追加
+  INDEX(user_id),
+  INDEX(started_at)
 );
 
 -- CREATE TABLE creations (

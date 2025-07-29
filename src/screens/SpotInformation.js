@@ -11,6 +11,7 @@ import {
   Platform,
   Alert,
 } from "react-native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserContext } from "../context/UserContext";
 import { API_BASE_URL } from "@env";
 
@@ -23,6 +24,7 @@ export default function LocationSpotScreen({ navigation }) {
   const [message, setMessage] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [creationsId, setCreationsId] = useState(null);
+
 
   const getTitle = (titleObj) => {
     if (typeof titleObj === "string") return titleObj;
@@ -46,7 +48,25 @@ export default function LocationSpotScreen({ navigation }) {
   };
 
   useEffect(() => {
-    const fetchCreationsId = async () => {
+    const loadFromCache = async () => {
+      if (!title) return;
+      try {
+        const cached = await AsyncStorage.getItem(`movie_${title}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed.translatedDescription) setTranslatedDescription(parsed.translatedDescription);
+          if (parsed.reviews) setReviews(parsed.reviews);
+        }
+      } catch (err) {
+        console.error("キャッシュ読み込みエラー:", err);
+      }
+    };
+    loadFromCache();
+  }, [title]);
+
+  useEffect(() => {
+    const checkFavorite = async () => {
+      if (!user?.user_id || !movie?.creations_id) return;
       try {
         const res = await fetch(`${API_BASE_URL}/api/saveSpot`, {
           method: "POST",
@@ -90,6 +110,7 @@ export default function LocationSpotScreen({ navigation }) {
         });
         const data = await res.json();
         setTranslatedDescription(data.translated || "翻訳結果が見つかりませんでした。");
+        await AsyncStorage.mergeItem(`movie_${title}`, JSON.stringify({ translatedDescription: data.translated }));
       } catch (err) {
         console.error("翻訳エラー:", err);
         setTranslatedDescription("翻訳に失敗しました。");
@@ -108,6 +129,9 @@ export default function LocationSpotScreen({ navigation }) {
         try {
           const res = await fetch(`${API_BASE_URL}/posts/by_title/${encodeURIComponent(title)}`);
           const data = await res.json();
+          const valid = Array.isArray(data) ? data : [];
+          setReviews(valid);
+          await AsyncStorage.mergeItem(`movie_${title}`, JSON.stringify({ reviews: valid }));
           setReviews(Array.isArray(data) ? data : []);
         } catch (err) {
           console.error("口コミ取得エラー:", err);
@@ -181,7 +205,8 @@ export default function LocationSpotScreen({ navigation }) {
             </View>
             <View style={styles.articleContent}>
               <Text style={styles.articleTitle}>{title}</Text>
-              <View style={styles.selectionBox} />
+              {/* ↓これを削除 */}
+              {/* <View style={styles.selectionBox} /> */}
               <Text style={styles.articleSubtitle}>
                 {translatedDescription || "説明文を翻訳中..."}
               </Text>
@@ -189,59 +214,60 @@ export default function LocationSpotScreen({ navigation }) {
           </View>
         </View>
 
+
         {reviews.length > 0 && (
-  <View style={styles.section}>
-    <Text style={styles.sectionTitleMain}>📝 みんなの口コミ</Text>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitleMain}>📝 みんなの口コミ</Text>
 
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingVertical: 8 }}
-    >
-      {reviews.map((r, i) => {
-        const firstImage = r.images?.[0];
-        const imageUrl = firstImage?.image_url
-          ? firstImage.image_url.startsWith("http")
-            ? firstImage.image_url
-            : `${API_BASE_URL}${firstImage.image_url}`
-          : null;
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingVertical: 8 }}
+            >
+              {reviews.map((r, i) => {
+                const firstImage = r.images?.[0];
+                const imageUrl = firstImage?.image_url
+                  ? firstImage.image_url.startsWith("http")
+                    ? firstImage.image_url
+                    : `${API_BASE_URL}${firstImage.image_url}`
+                  : null;
 
-        return (
-          <View
-            key={i}
-            style={{
-              width: 260,
-              marginRight: 16,
-              padding: 12,
-              backgroundColor: '#fff',
-              borderRadius: 12,
-              shadowColor: '#000',
-              shadowOpacity: 0.1,
-              shadowOffset: { width: 0, height: 1 },
-              shadowRadius: 4,
-              elevation: 2,
-            }}
-          >
-            <Text style={styles.articleTitle}>⭐ {r.score}点</Text>
-            <Text style={styles.articleSubtitle}>{r.content}</Text>
-            {imageUrl && (
-              <Image
-                source={{ uri: imageUrl }}
-                style={{
-                  width: '100%',
-                  height: 140,
-                  borderRadius: 8,
-                  marginTop: 8,
-                }}
-                resizeMode="cover"
-              />
-            )}
+                return (
+                  <View
+                    key={i}
+                    style={{
+                      width: 260,
+                      marginRight: 16,
+                      padding: 12,
+                      backgroundColor: '#fff',
+                      borderRadius: 12,
+                      shadowColor: '#000',
+                      shadowOpacity: 0.1,
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                  >
+                    <Text style={styles.articleTitle}>⭐ {r.score}点</Text>
+                    <Text style={styles.articleSubtitle}>{r.content}</Text>
+                    {imageUrl && (
+                      <Image
+                        source={{ uri: imageUrl }}
+                        style={{
+                          width: '100%',
+                          height: 140,
+                          borderRadius: 8,
+                          marginTop: 8,
+                        }}
+                        resizeMode="cover"
+                      />
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
           </View>
-        );
-      })}
-    </ScrollView>
-  </View>
-)}
+        )}
 
         {specialSpots.length > 0 ? (
           <View style={styles.section}>
