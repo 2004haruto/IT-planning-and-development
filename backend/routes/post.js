@@ -65,7 +65,7 @@ function addPost(user_id, spot_id, title, content, score, imageUrls = [], files 
             })();
           };
 
-          // 両方完了後、コミット
+          // 両方完了後、stamp加算→コミット
           insertImageUrls((err) => {
             if (err) {
               return conn.rollback(() => {
@@ -80,16 +80,31 @@ function addPost(user_id, spot_id, title, content, score, imageUrls = [], files 
                   callback(err);
                 });
               }
-              conn.commit((err) => {
-                if (err) {
-                  return conn.rollback(() => {
+
+              // ★ ここでスタンプ加算
+              conn.query(
+                'UPDATE user SET stamp = stamp + 1 WHERE user_id = ?',
+                [user_id],
+                (err2) => {
+                  if (err2) {
+                    return conn.rollback(() => {
+                      conn.release();
+                      callback(err2);
+                    });
+                  }
+                  // コミット
+                  conn.commit((err) => {
+                    if (err) {
+                      return conn.rollback(() => {
+                        conn.release();
+                        callback(err);
+                      });
+                    }
                     conn.release();
-                    callback(err);
+                    callback(null, content_id);
                   });
                 }
-                conn.release();
-                callback(null, content_id);
-              });
+              );
             });
           });
         }
@@ -134,7 +149,6 @@ function getPostsByTitle(title, callback) {
     );
   });
 }
-
 
 /**
  * spot_idごとの投稿＋画像一覧取得
