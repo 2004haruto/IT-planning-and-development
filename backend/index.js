@@ -353,3 +353,6 @@ app.use('/translate', translateRoute);
 // server.js
 const spotSuggestionsRoute = require('./routes/spotSuggestions');
 app.use('/spot_suggestions', spotSuggestionsRoute);
+
+const questHistoryRoutes = require('./routes/questHistory');
+app.use('/questHistory', questHistoryRoutes);
