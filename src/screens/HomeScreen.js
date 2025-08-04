@@ -18,6 +18,7 @@ export default function SceneWalkApp({ navigation }) {
   const genre = user?.genre?.trim() || "人気の映画・アニメ";
   const [specialCards, setSpecialCards] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  //test
 
   const fetchSpecialSpots = async () => {
     try {
