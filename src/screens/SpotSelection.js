@@ -1,4 +1,5 @@
-import React, { useContext, useEffect, useState } from 'react';
+
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,17 +12,15 @@ import {
 } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { API_BASE_URL } from '@env';
-import { UserContext } from "../context/UserContext";
 
 export default function QuestScreen({ navigation }) {
-  const { user } = useContext(UserContext);
   const route = useRoute();
   const { spot, title } = route.params || {};
 
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [limitReached, setLimitReached] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+
+
 
   useEffect(() => {
     const fetchQuests = async () => {
@@ -45,7 +44,6 @@ export default function QuestScreen({ navigation }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            user_id: user?.user_id,
             spot_title: spot.title,
             latitude: lat,
             longitude: lng,
@@ -53,35 +51,23 @@ export default function QuestScreen({ navigation }) {
           })
         });
 
-        if (!res.ok) {
-          const errJson = await res.json();
-          if (res.status === 429) {
-            setLimitReached(true);
-          } else {
-            setErrorMessage(errJson.error || 'クエスト取得エラー');
-          }
-          setQuests([]);
-          return;
-        }
-
         const json = await res.json();
         const questArray = Array.isArray(json) ? json : json.spots;
 
         if (Array.isArray(questArray)) {
           setQuests(questArray);
         } else {
-          setErrorMessage('API応答が配列ではありません');
+          console.warn('API応答が配列ではありません:', json);
           setQuests([]);
         }
       } catch (err) {
-        setErrorMessage('通信エラー: ' + err.message);
+        console.error('クエスト取得失敗:', err);
         setQuests([]);
       } finally {
         setLoading(false);
       }
     };
     fetchQuests();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -118,34 +104,7 @@ export default function QuestScreen({ navigation }) {
             ))}
           </View>
         ) : (
-          <Text style={{ textAlign: 'center', marginTop: 16, color: 'gray' }}>
-            {errorMessage ? errorMessage : 'クエストが見つかりませんでした'}
-          </Text>
-        )}
-      </View>
-
-      {/* クエスト開始ボタンエリア */}
-      <View style={styles.buttonWrapper}>
-        {limitReached ? (
-          <Text style={{
-            color: 'red',
-            fontWeight: 'bold',
-            textAlign: 'center',
-            marginVertical: 16
-          }}>
-            {errorMessage || '本日のクエスト投稿上限に達しています'}
-          </Text>
-        ) : (
-          <TouchableOpacity
-            style={[styles.primaryButton, (quests.length === 0 || loading) && { opacity: 0.5 }]}
-            onPress={() => navigation.navigate('QuestPlayScreen', {
-              quest: quests[0],
-              title,
-            })}
-            disabled={quests.length === 0 || loading}
-          >
-            <Text style={styles.primaryText}>クエストを開始</Text>
-          </TouchableOpacity>
+          <Text style={{ textAlign: 'center', marginTop: 16, color: 'gray' }}>クエストが見つかりませんでした</Text>
         )}
       </View>
 
@@ -166,6 +125,18 @@ export default function QuestScreen({ navigation }) {
           ))}
         </View>
       )}
+
+      <View style={styles.buttonWrapper}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => navigation.navigate('QuestPlayScreen', {
+            quest: quests[0],
+            title,
+          })}
+        >
+          <Text style={styles.primaryText}>クエストを開始</Text>
+        </TouchableOpacity>
+      </View>
 
       {!loading && (
         <View style={styles.section}>
@@ -191,7 +162,7 @@ export default function QuestScreen({ navigation }) {
                 'お気に入り': 'FavoriteSpotScreen',
                 'マップ': 'SpotMapScreen',
                 'クエスト': 'QuestScreen',
-                '設定': 'Profile',
+                '設定': 'SettingScreen',
               };
               navigation.navigate(routeMap[tab.title]);
             }}

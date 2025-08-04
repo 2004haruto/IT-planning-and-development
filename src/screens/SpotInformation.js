@@ -64,39 +64,41 @@ export default function LocationSpotScreen({ navigation }) {
     loadFromCache();
   }, [title]);
 
-  useEffect(() => {
-    const checkFavorite = async () => {
-      if (!user?.user_id || !movie?.creations_id) return;
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/saveSpot`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: user.user_id,
-            title: {
-              romaji: typeof movie.title === "object" ? movie.title.romaji : getTitle(movie.title),
-              english: typeof movie.title === "object" ? movie.title.english : null,
-              native: typeof movie.title === "object" ? movie.title.native : null,
-            },
-            poster_path: movie.poster_path || movie.coverImage?.large,
-            release_date: movie.release_date,
-          }),
-        });
+useEffect(() => {
+  const saveAndCheckFavorite = async () => {
+    if (!user?.user_id || !movie?.title) return;
 
-        const data = await res.json();
-        if (res.ok && data.creations_id) {
-          setCreationsId(data.creations_id);
-          checkFavorite(data.creations_id);
-        }
-      } catch (err) {
-        console.error("初期 creations_id 取得エラー:", err);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/saveSpot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id,
+          title: {
+            romaji: typeof movie.title === "object" ? movie.title.romaji : getTitle(movie.title),
+            english: typeof movie.title === "object" ? movie.title.english : null,
+            native: typeof movie.title === "object" ? movie.title.native : null,
+          },
+          poster_path: movie.poster_path || movie.coverImage?.large,
+          release_date: movie.release_date,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.creations_id) {
+        setCreationsId(data.creations_id);
+        // 外部にある checkFavorite 関数を呼ぶ
+        checkFavorite(data.creations_id);
       }
-    };
-
-    if (user?.user_id && movie?.title) {
-      fetchCreationsId();
+    } catch (err) {
+      console.error("初期 creations_id 取得エラー:", err);
     }
-  }, [user?.user_id, movie?.title]);
+  };
+
+  if (user?.user_id && movie?.title) {
+    saveAndCheckFavorite();
+  }
+}, [user?.user_id, movie?.title]);
 
   useEffect(() => {
     const raw = movie?.overview || movie?.description?.replace(/<[^>]+>/g, "");
