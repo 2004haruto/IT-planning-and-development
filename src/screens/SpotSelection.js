@@ -22,17 +22,19 @@ export default function QuestScreen({ navigation }) {
 
 
 
+  // サーバーにクエスト開始を要求せず、ローカルで1件生成して表示する
   useEffect(() => {
-    const fetchQuests = async () => {
-      const lat =
-        spot?.latitude ??
-        spot?.location?.latitude ??
-        spot?.place?.latitude;
+    const setup = async () => {
+      try {
+        const lat =
+          spot?.latitude ??
+          spot?.location?.latitude ??
+          spot?.place?.latitude;
 
-      const lng =
-        spot?.longitude ??
-        spot?.location?.longitude ??
-        spot?.place?.longitude;
+        const lng =
+          spot?.longitude ??
+          spot?.location?.longitude ??
+          spot?.place?.longitude;
 
       if (!spot?.title || lat == null || lng == null) {
         console.warn('⚠️ 不正なspotデータ:', spot);
@@ -177,14 +179,6 @@ export default function QuestScreen({ navigation }) {
   );
 }
 
-const navTabs = [
-  { icon: '🏠', title: 'ホーム' },
-  { icon: '❤️', title: 'お気に入り' },
-  { icon: '🗺️', title: 'マップ' },
-  { icon: '🧭', title: 'クエスト' },
-  { icon: '⚙️', title: '設定' },
-];
-
 const styles = StyleSheet.create({
   container: { backgroundColor: '#fff', flex: 1 },
   section: { paddingHorizontal: 12, marginTop: 16 },
@@ -192,72 +186,25 @@ const styles = StyleSheet.create({
   cardRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   card: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, flex: 1, minWidth: '48%' },
   imageContainer: { height: 140 },
-  image: {
-    width: '100%',
-    height: '100%',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-  },
-  imagePlaceholder: {
-    backgroundColor: '#eee',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 8,
-  },
+  image: { width: '100%', height: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  imagePlaceholder: { backgroundColor: '#eee', flex: 1, justifyContent: 'center', alignItems: 'center', padding: 8 },
   imageTitle: { fontSize: 12, textAlign: 'center' },
-  tag: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    backgroundColor: '#eee',
-    borderTopLeftRadius: 6,
-    borderBottomRightRadius: 6,
-    padding: 4
-  },
+  tag: { position: 'absolute', top: 0, left: 0, backgroundColor: '#eee', borderTopLeftRadius: 6, borderBottomRightRadius: 6, padding: 4 },
   tagText: { fontSize: 12, fontWeight: '500' },
   textContent: { padding: 8 },
   cardTitle: { fontSize: 12 },
   cardSubtitle: { fontSize: 16, fontWeight: '500' },
-  questItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12
-  },
-  iconFrame: {
-    backgroundColor: '#eee',
-    borderRadius: 16,
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
+  questItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  iconFrame: { backgroundColor: '#eee', borderRadius: 16, width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
   iconText: { fontSize: 20 },
   questTextWrapper: { flex: 1, paddingLeft: 8 },
   questTitle: { fontSize: 14 },
   questTask: { fontSize: 12, color: 'gray' },
   questProgress: { fontSize: 14, fontWeight: '500' },
-  buttonWrapper: {
-    paddingHorizontal: 12,
-    gap: 8,
-    marginTop: 16
-  },
-  primaryButton: {
-    backgroundColor: '#000',
-    borderRadius: 8,
-    padding: 12,
-    alignItems: 'center'
-  },
+  buttonWrapper: { paddingHorizontal: 12, gap: 8, marginTop: 16 },
+  primaryButton: { backgroundColor: '#000', borderRadius: 8, padding: 12, alignItems: 'center' },
   primaryText: { fontSize: 16, color: '#fff' },
-  metricCard: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    padding: 12,
-    flex: 1,
-    minWidth: '48%',
-    marginBottom: 8
-  },
+  metricCard: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 12, flex: 1, minWidth: '48%', marginBottom: 8 },
   metricTitle: { fontSize: 14, color: 'gray' },
   metricValue: { fontSize: 20, fontWeight: '500' },
   bottomNav: {

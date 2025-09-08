@@ -217,12 +217,6 @@ export default function App({ navigation }) {
       </View>
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.secondary} onPress={() => navigation.goBack()}>
-          <Text style={styles.title9}>キャンセル</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.secondary} onPress={handleDeleteAccount}>
-          <Text style={styles.title9}>アカウント削除</Text>
-        </TouchableOpacity>
         <TouchableOpacity style={styles.primary} onPress={handleLogout}>
           <Text style={styles.title10}>ログアウト</Text>
         </TouchableOpacity>

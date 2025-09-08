@@ -47,25 +47,25 @@ export default function LoginScreen({ navigation }) {
       // await AsyncStorage.setItem('token', data.token);
 
       // replace でログイン画面に戻れないようにする
-      navigation.replace('Home');
-      } catch (error) {
-        // console.error('ログインエラー:', error);
+      navigation.replace('Main');
+    } catch (error) {
+      // console.error('ログインエラー:', error);
 
-        let message = 'ログインに失敗しました。メールアドレスとパスワードを確認してください';
+      let message = 'ログインに失敗しました。メールアドレスとパスワードを確認してください';
 
-        if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-          message = 'ネットワークがタイムアウトしました。接続状況を確認してください';
-        } else if (error.response?.status === 401) {
-          // 👈 ログイン失敗（メールまたはパスワードが間違っている）
-          message = 'メールアドレスまたはパスワードが正しくありません';
-        } else if (error.response?.data?.message) {
-          message = error.response.data.message;
-        } else if (error.message) {
-          message = error.message;
-        }
-
-        Alert.alert('ログイン失敗', message);
+      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+        message = 'ネットワークがタイムアウトしました。接続状況を確認してください';
+      } else if (error.response?.status === 401) {
+        // 👈 ログイン失敗（メールまたはパスワードが間違っている）
+        message = 'メールアドレスまたはパスワードが正しくありません';
+      } else if (error.response?.data?.message) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
       }
+
+      Alert.alert('ログイン失敗', message);
+    }
   };
 
   return (

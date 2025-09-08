@@ -357,3 +357,7 @@ app.use('/spot_suggestions', spotSuggestionsRoute);
 
 const questHistoryRoutes = require('./routes/questHistory');
 app.use('/questHistory', questHistoryRoutes);
+
+// みんなの系
+const communityRoutes = require('./routes/community');
+app.use('/community', communityRoutes);

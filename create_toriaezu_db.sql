@@ -181,3 +181,45 @@ CREATE TABLE quest_history (
 --   ADD COLUMN romaji VARCHAR(255),
 --   ADD COLUMN english VARCHAR(255),
 --   ADD COLUMN native VARCHAR(255);
+
+-- 作品（みんなの登録）
+CREATE TABLE IF NOT EXISTS community_creations (
+  community_creation_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,                                -- 投稿者（未ログイン許容ならNULL）
+  title VARCHAR(255) NOT NULL,                     -- 作品タイトル
+  poster_url TEXT NULL,                            -- 画像URL
+  release_date DATE NULL,                          -- 公開日
+  description TEXT NULL,                           -- 概要
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cc_title_release (title, release_date),
+  INDEX idx_cc_user (user_id),
+  INDEX idx_cc_title (title),
+  INDEX idx_cc_created (created_at),
+  CONSTRAINT fk_cc_user
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 聖地（みんなの聖地）
+CREATE TABLE IF NOT EXISTS community_spots (
+  community_spot_id INT AUTO_INCREMENT PRIMARY KEY,
+  community_creation_id INT NOT NULL,
+  user_id INT NULL,
+  name VARCHAR(100) NOT NULL,
+  domicile VARCHAR(100) NOT NULL,
+  latitude DECIMAL(10,7) NOT NULL,                 -- 例: 35.681236
+  longitude DECIMAL(10,7) NOT NULL,                -- 例: 139.767125
+  scene TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_cs_ccid (community_creation_id),
+  INDEX idx_cs_user (user_id),
+  KEY idx_cs_geo (latitude, longitude),
+  CONSTRAINT fk_cs_cc
+    FOREIGN KEY (community_creation_id) REFERENCES community_creations(community_creation_id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_cs_user
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

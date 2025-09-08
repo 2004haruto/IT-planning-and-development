@@ -3,31 +3,37 @@ import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-na
 import * as ImagePicker from 'expo-image-picker';
 
 export default function QuestPlayScreen({ route, navigation }) {
-  const { quest, title } = route.params || {};
+  const { quest, title, scene, spotTitle } = route.params || {};
   const [photo, setPhoto] = useState(null);
-  
-  // カメラで写真を撮る
+
   const takePhoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('カメラの使用許可がありません。設定から許可してください。');
       return;
     }
-
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
       quality: 1,
       base64: true,
     });
-
     if (!result.canceled && result.assets?.length > 0) {
       setPhoto(result.assets[0]);
     }
   };
 
+  const handleSubmit = async () => {
+    if (!photo?.uri) {
+      Alert.alert('写真がありません', '先に撮影してください。');
+      return;
+    }
+    // 口コミ投稿画面へ。scene / spotTitle を渡す
+    navigation.navigate('ReviewPostScreen', { photo, title, scene, spotTitle });
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.questTitle}>{quest?.title || 'クエスト名未設定'}</Text>
+      <Text style={styles.questTitle}>{quest?.title || scene || 'クエスト'}</Text>
       <Text style={styles.questTask}>{quest?.task || 'クエスト内容未設定'}</Text>
 
       {!photo ? (
@@ -43,22 +49,13 @@ export default function QuestPlayScreen({ route, navigation }) {
       </TouchableOpacity>
 
       {photo && (
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: 'green' }]}
-          onPress={() => navigation.navigate('ReviewPostScreen', {
-            photo,
-            title,
-          })}
-        >
+        <TouchableOpacity style={[styles.button, { backgroundColor: 'green' }]} onPress={handleSubmit}>
           <Text style={styles.buttonText}>📩 提出</Text>
         </TouchableOpacity>
       )}
 
       {photo && (
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: '#666' }]}
-          onPress={() => setPhoto(null)}
-        >
+        <TouchableOpacity style={[styles.button, { backgroundColor: '#666' }]} onPress={() => setPhoto(null)}>
           <Text style={styles.buttonText}>↩ 撮り直す</Text>
         </TouchableOpacity>
       )}

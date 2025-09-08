@@ -58,30 +58,6 @@ export default function QuestScreen({ navigation }) {
           ))
         )}
       </View>
-
-      {/* --- ここからボトムバー --- */}
-      <View style={styles.bottomNav}>
-        {navTabs.map((tab, i) => (
-          <TouchableOpacity
-            key={i}
-            onPress={() => {
-              const routeMap = {
-                'ホーム': 'Home',
-                'お気に入り': 'FavoriteSpotScreen',
-                'マップ': 'SpotMapScreen',
-                'クエスト': 'QuestScreen',
-                '設定': 'Profile',
-              };
-              navigation.navigate(routeMap[tab.title]);
-            }}
-            style={styles.tab}
-          >
-            <Text style={styles.tabIcon}>{tab.icon}</Text>
-            <Text style={styles.tabText}>{tab.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      {/* --- ボトムバーここまで --- */}
     </ScrollView>
   );
 }

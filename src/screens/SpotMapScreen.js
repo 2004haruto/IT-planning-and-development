@@ -136,36 +136,12 @@ export default function SpotMapScreen({ navigation }) {
           )}
         </ScrollView>
 
-        <View style={styles.bottomNav}>
-          {navTabs.map((tab, i) => (
-            <TouchableOpacity
-              key={i}
-              onPress={() => {
-                if (tab.title === 'ホーム') navigation.navigate('Home');
-                else if (tab.title === 'マップ') navigation.navigate('SpotMapScreen');
-                else if (tab.title === 'お気に入り') navigation.navigate('FavoriteSpotScreen');
-                else if (tab.title === 'クエスト') navigation.navigate('QuestScreen');
-                else if (tab.title === '設定') navigation.navigate('Profile');
-              }}
-              style={styles.tab}
-            >
-              <Text style={styles.tabIcon}>{tab.icon}</Text>
-              <Text style={styles.tabLabel}>{tab.title}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
       </View>
     </SafeAreaView>
   );
 }
 
-const navTabs = [
-  { icon: '🏠', title: 'ホーム' },
-  { icon: '❤️', title: 'お気に入り' },
-  { icon: '🗺️', title: 'マップ' },
-  { icon: '🧭', title: 'クエスト' },
-  { icon: '⚙️', title: '設定' },
-];
+
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#fff', paddingTop: Platform.OS === 'android' ? 30 : 0 },

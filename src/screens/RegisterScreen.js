@@ -103,7 +103,7 @@ export default function RegisterScreen({ navigation }) {
       {iconUri ? <Image source={{ uri: iconUri }} style={styles.icon} /> : null}
       <TouchableOpacity onPress={pickImage} style={styles.imageButton}>
         <Text style={{ color: '#000' }}>画像を選択</Text>
-      </TouchableOpacity> 
+      </TouchableOpacity>
 
       <Text style={styles.label}>興味ジャンル（任意）</Text>
       <TextInput style={styles.input} placeholder="興味のジャンルを入力" value={genre} onChangeText={setGenre} />
@@ -122,7 +122,11 @@ export default function RegisterScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { padding: 20, flex: 1, backgroundColor: '#fff' },
-  title: { fontSize: 24, marginBottom: 20 },
+  title: {
+    fontSize: 24,
+    marginBottom: 20,
+    marginTop: 60,   
+  },
   label: { fontWeight: 'bold', marginTop: 10 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginTop: 5 },
   note: { fontSize: 12, color: '#666', marginBottom: 10 },

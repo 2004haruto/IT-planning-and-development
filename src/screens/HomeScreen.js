@@ -142,37 +142,10 @@ export default function SceneWalkApp({ navigation }) {
           <Text style={styles.loadingText}>特集スポットが見つかりませんでした</Text>
         )}
 
-        <Text style={styles.sectionTitle}>最近の訪問スポット</Text>
-        {recentSpots.map((spot, i) => (
-          <View key={i} style={styles.recentItem}>
-            <Text style={styles.icon}>{spot.icon}</Text>
-            <View>
-              <Text style={styles.cardTitle}>{spot.place}</Text>
-              <Text style={styles.cardSubtitle}>{spot.title}</Text>
-            </View>
-            <Text style={styles.visitors}>訪問者: {spot.visitors}</Text>
-          </View>
-        ))}
+    
       </ScrollView>
 
-      <View style={styles.bottomNav}>
-        {navTabs.map((tab, i) => (
-          <TouchableOpacity
-            key={i}
-            onPress={() => {
-              if (tab.title === "ホーム") navigation.navigate("Home");
-              else if (tab.title === "マップ") navigation.navigate("SpotMapScreen");
-              else if (tab.title === "クエスト") navigation.navigate("QuestScreen");
-              else if (tab.title === "お気に入り") navigation.navigate("FavoriteSpotScreen");
-              else if (tab.title === "設定") navigation.navigate("Profile");
-            }}
-            style={styles.tab}
-          >
-            <Text style={styles.icon}>{tab.icon}</Text>
-            <Text style={styles.tabTitle}>{tab.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      
     </SafeAreaView>
   );
 }
@@ -180,14 +153,6 @@ export default function SceneWalkApp({ navigation }) {
 const recentSpots = [
   { icon: "🗾", place: "伝説の山", title: "アニメ『山の伝説』", visitors: 150 },
   { icon: "📍", place: "都会の隠れ家", title: "映画『都会の物語』", visitors: 300 },
-];
-
-const navTabs = [
-  { icon: "🏠", title: "ホーム" },
-  { icon: "❤️", title: "お気に入り" },
-  { icon: "🗺️", title: "マップ" },
-  { icon: "🧭", title: "クエスト" },
-  { icon: "⚙️", title: "設定" },
 ];
 
 const styles = StyleSheet.create({
